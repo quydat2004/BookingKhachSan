@@ -27,7 +27,7 @@ public class RoomsController : ControllerBase
     [HttpGet("admin")]
     public async Task<IActionResult> GetAllRooms(string? status = null, int? hotelId = null)
     {
-        var query = _db.Rooms.Include(r => r.Hotel).Include(r => r.RoomType).AsQueryable();
+        var query = _db.Rooms.Include(r => r.Hotel).Include(r => r.RoomType).Where(r => r.Hotel.IsActive && r.IsActive).AsQueryable();
         if (!string.IsNullOrWhiteSpace(status))
             query = query.Where(r => r.Status == status);
         if (hotelId.HasValue)
@@ -62,9 +62,29 @@ public class RoomsController : ControllerBase
                 RoomNumber = r.RoomNumber,
                 FloorNumber = r.FloorNumber,
                 Status = r.Status
-            })
-            .ToListAsync();
+            }).ToListAsync();
         return Ok(rooms);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetRoom(int id)
+    {
+        var room = await _db.Rooms.Include(r => r.RoomType).Include(r => r.Hotel).FirstOrDefaultAsync(r => r.Id == id);
+        if (room is null)
+            return NotFound("Room not found");
+        return Ok(new
+        {
+            room.Id,
+            room.HotelId,
+            room.Hotel.HotelName,
+            room.RoomTypeId,
+            room.RoomType.TypeName,
+            room.RoomNumber,
+            room.FloorNumber,
+            room.Status,
+            room.Notes,
+            room.IsActive
+        });
     }
 
     [Authorize(Roles = "HotelManager,Admin")]
@@ -127,6 +147,21 @@ public class RoomsController : ControllerBase
             RoomTypeId = request.RoomTypeId
         });
         return result.IsSuccess ? Ok(result.Data) : BadRequest(result.Error);
+    }
+
+    [Authorize(Roles = "HotelManager,Admin")]
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteRoom(int id)
+    {
+        var room = await _db.Rooms.FindAsync(id);
+        if (room is null)
+            return NotFound("Room not found");
+        if (!await CanManageHotel(room.HotelId))
+            return Forbid();
+
+        room.IsActive = false;
+        await _db.SaveChangesAsync();
+        return Ok(true);
     }
 
     private async Task<bool> CanManageHotel(int hotelId)

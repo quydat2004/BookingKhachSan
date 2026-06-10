@@ -34,7 +34,12 @@
                         }
                         @foreach (var amenity in hotel.Amenities)
                         {
-                            <div class="col-md-4"><div class="metric-box">@amenity.Name <strong>@(amenity.IconClass ?? "")</strong></div></div>
+                            <div class="col-md-4">
+                                <div class="metric-box d-flex align-items-center">
+                                    <i class="bi @(string.IsNullOrWhiteSpace(amenity.IconClass) ? "bi-check-circle-fill" : amenity.IconClass) text-primary me-2 fs-5"></i>
+                                    <span>@amenity.Name</span>
+                                </div>
+                            </div>
                         }
                     </div>
                 </div>

@@ -1,0 +1,134 @@
+@model PagedResult<AdminRoomListItem>
+@{
+    Layout = null;
+    var statuses = new[] { "Available", "Occupied", "Maintenance", "Reserved" };
+}
+
+<section class="admin-card">
+    <div class="admin-card-header">
+        <div>
+            <h2>Danh sách phòng</h2>
+            <p>Cập nhật và chỉnh sửa trạng thái phòng.</p>
+        </div>
+        <span class="badge-soft badge-completed">@Model.RowCount phòng</span>
+    </div>
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Khách sạn</th>
+                    <th>Phòng</th>
+                    <th>Loại phòng</th>
+                    <th>Tầng</th>
+                    <th>Trạng thái</th>
+                    <th class="text-center" style="width: 380px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.DataItems.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-muted text-center py-4">Không có dữ liệu phù hợp.</td>
+                    </tr>
+                }
+                @foreach (var room in Model.DataItems)
+                {
+                    <tr>
+                        <td>@room.HotelName</td>
+                        <td><strong>@room.RoomNumber</strong></td>
+                        <td>@room.TypeName</td>
+                        <td>@(room.FloorNumber?.ToString() ?? "N/A")</td>
+                        <td>
+                            <span class="badge-soft @Badge(room.Status)">@FormatStatus(room.Status)</span>
+                        </td>
+                        <td class="text-center">
+                            <div class="action-row justify-content-center">
+                                <a class="btn-preview primary" asp-action="Edit" asp-route-id="@room.Id" title="Sửa">
+                                    <i class="bi bi-pencil"></i> Sửa
+                                </a>
+                                
+                                @foreach (var s in statuses)
+                                {
+                                    if (s != room.Status)
+                                    {
+                                        <form asp-action="SetStatus" method="post" class="m-0 d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@room.Id" />
+                                            <input type="hidden" name="status" value="@s" />
+                                            <button class="btn-preview" type="submit" title="@FormatStatus(s)">
+                                                <i class="bi @FormatIcon(s)"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                }
+
+                                <form asp-action="Delete" method="post" class="d-inline m-0" onsubmit="return confirm('Bạn có chắc chắn muốn xóa phòng này không?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@room.Id" />
+                                    <button class="btn-preview danger" type="submit" title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Phân trang -->
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer bg-transparent border-top-0 pt-4">
+            <ul class="pagination justify-content-center mb-0">
+                @foreach (var p in Model.GetDisplayPages())
+                {
+                    if (p.IsCurrent)
+                    {
+                        <li class="page-item active">
+                            <a class="page-link bg-primary border-primary text-white">@p.Page</a>
+                        </li>
+                    }
+                    else if (p.IsEllipsis)
+                    {
+                        <li class="page-item disabled">
+                            <a class="page-link text-muted">...</a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="page-item">
+                            <a class="page-link text-primary" href="javascript:;"
+                               onclick="paginationSearch(event, document.getElementById('formSearch'), @p.Page)">
+                                @p.Page
+                            </a>
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    }
+</section>
+
+@functions {
+    private static string Badge(string s) => s switch { "Available" => "badge-completed", "Occupied" => "badge-confirmed", "Maintenance" => "badge-pending", "Reserved" => "badge-checkedin", _ => "badge-confirmed" };
+
+    private static string FormatStatus(string s) => s switch
+    {
+        "Available" => "Còn trống",
+        "Occupied" => "Có khách",
+        "Maintenance" => "Bảo trì",
+        "Reserved" => "Đã đặt",
+        _ => s
+    };
+
+    private static string FormatIcon(string s) => s switch
+    {
+        "Available" => "bi-check-circle",
+        "Occupied" => "bi-door-closed",
+        "Maintenance" => "bi-tools",
+        "Reserved" => "bi-bookmark",
+        _ => "bi-question-circle"
+    };
+}

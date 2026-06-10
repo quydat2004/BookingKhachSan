@@ -21,6 +21,7 @@ public record CreateHotelCommand : IRequest<Result<HotelDto>>
     public string? Phone { get; init; }
     public string? Email { get; init; }
     public string? Website { get; init; }
+    public decimal? BasePrice { get; init; }
 }
 
 public class CreateHotelCommandHandler : IRequestHandler<CreateHotelCommand, Result<HotelDto>>
@@ -50,6 +51,39 @@ public class CreateHotelCommandHandler : IRequestHandler<CreateHotelCommand, Res
             Website = request.Website,
             Status = "Pending"
         };
+
+        if (request.BasePrice.HasValue && request.BasePrice.Value > 0)
+        {
+            var roomType = new RoomType
+            {
+                Hotel = hotel,
+                TypeName = "Standard",
+                Description = "Phòng tiêu chuẩn (tạo tự động)",
+                Capacity = 2,
+                BedCount = 1,
+                BedType = "Double",
+                RoomSize = 25,
+                Price = request.BasePrice.Value,
+                WeekendPrice = request.BasePrice.Value * 1.2m,
+                HolidayPrice = request.BasePrice.Value * 1.5m,
+                MaxAdults = 2,
+                MaxChildren = 1,
+                IsActive = true
+            };
+
+            var room101 = new Room
+            {
+                Hotel = hotel,
+                RoomType = roomType,
+                RoomNumber = "101",
+                FloorNumber = 1,
+                Status = "Available",
+                IsActive = true
+            };
+
+            hotel.RoomTypes.Add(roomType);
+            hotel.Rooms.Add(room101);
+        }
 
         await _hotelRepo.CreateAsync(hotel);
         return Result<HotelDto>.Success(_mapper.Map<HotelDto>(hotel));

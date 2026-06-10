@@ -1,31 +1,141 @@
-@model IReadOnlyList<AdminVoucherListItem>
 @{
     ViewData["Title"] = "Mã giảm giá";
     ViewData["Subtitle"] = "Quản lý mã giảm giá, thời hạn và lượt sử dụng";
 }
 @if (TempData["AdminMessage"] is string message) { <div class="admin-card mb-3"><strong>@message</strong></div> }
 <section class="stat-grid">
-    <article class="stat-card"><span>Tổng mã giảm giá</span><strong>@Model.Count</strong><small>Mã khuyến mãi</small></article>
-    <article class="stat-card"><span>Đang hoạt động</span><strong>@Model.Count(x => x.IsActive && x.ValidTo >= DateTime.UtcNow)</strong><small>Có thể dùng</small></article>
-    <article class="stat-card"><span>Hết hạn</span><strong>@Model.Count(x => x.ValidTo < DateTime.UtcNow)</strong><small>Quá hạn</small></article>
-    <article class="stat-card"><span>Đã dùng</span><strong>@Model.Sum(x => x.UsedCount)</strong><small>Lượt dùng</small></article>
+    <article class="stat-card"><span>Tổng mã giảm giá</span><strong>@ViewBag.TotalCount</strong><small>Mã khuyến mãi</small></article>
+    <article class="stat-card"><span>Đang hoạt động</span><strong>@ViewBag.ActiveCount</strong><small>Có thể dùng</small></article>
+    <article class="stat-card"><span>Hết hạn</span><strong>@ViewBag.ExpiredCount</strong><small>Quá hạn</small></article>
+    <article class="stat-card"><span>Đã dùng</span><strong>@ViewBag.UsedCount</strong><small>Lượt dùng</small></article>
 </section>
+
 <section class="admin-card">
     <div class="admin-card-header"><div><h2>Tạo voucher</h2><p>Tạo chương trình khuyến mãi mới.</p></div></div>
-    <form asp-action="Create" method="post" class="filter-bar">
+    <form asp-action="Create" method="post" class="filter-bar flex-wrap align-items-start gap-2">
         @Html.AntiForgeryToken()
-        <input class="form-control" name="VoucherCode" placeholder="Mã" style="max-width:160px" />
-        <select class="form-select" name="DiscountType" style="max-width:180px"><option value="Percentage">Theo phần trăm</option><option value="FixedAmount">Theo số tiền cố định</option></select>
-        <input class="form-control" name="DiscountValue" type="number" step="1000" placeholder="Giá trị" style="max-width:150px" />
-        <input class="form-control" name="ValidFrom" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" style="max-width:170px" />
-        <input class="form-control" name="ValidTo" type="date" value="@DateTime.Today.AddMonths(1).ToString("yyyy-MM-dd")" style="max-width:170px" />
-        <button class="btn-preview primary" type="submit"><i class="bi bi-plus-circle me-1"></i> Tạo</button>
+        <input class="form-control" name="VoucherCode" placeholder="Mã (ví dụ: HELLO2026)" required style="max-width:180px" />
+        <select class="form-select" name="DiscountType" style="max-width:180px">
+            <option value="Percentage">Theo phần trăm (%)</option>
+            <option value="FixedAmount">Số tiền cố định (₫)</option>
+        </select>
+        <input class="form-control" name="DiscountValue" type="number" step="any" placeholder="Giá trị" required style="max-width:130px" />
+        <input class="form-control" name="MinOrderAmount" type="number" step="any" placeholder="Đơn tối thiểu" style="max-width:130px" />
+        <input class="form-control" name="MaxDiscount" type="number" step="any" placeholder="Giảm tối đa" style="max-width:130px" />
+        <input class="form-control" name="ValidFrom" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" style="max-width:150px" />
+        <input class="form-control" name="ValidTo" type="date" value="@DateTime.Today.AddMonths(1).ToString("yyyy-MM-dd")" style="max-width:150px" />
+        <input class="form-control" name="UsageLimit" type="number" placeholder="Lượt dùng tối đa" style="max-width:130px" />
+        <button class="btn-preview primary" type="submit" style="height: 38px;"><i class="bi bi-plus-circle me-1"></i> Tạo</button>
     </form>
 </section>
-<section class="admin-card">
-    <div class="admin-card-header"><div><h2>Danh sách voucher</h2><p>Quản lý các mã giảm giá hiện có trên hệ thống.</p></div></div>
-    <div class="table-wrap"><table class="admin-table"><thead><tr><th>Mã</th><th>Loại</th><th>Giá trị</th><th>Đơn tối thiểu</th><th>Thời hạn</th><th>Lượt dùng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-    @if (Model.Count == 0) { <tr><td colspan="8" class="text-muted">Không có dữ liệu.</td></tr> }
-    @foreach (var v in Model) { <tr><td><strong>@v.VoucherCode</strong></td><td>@(v.DiscountType == "Percentage" ? "Phần trăm" : "Cố định")</td><td>@v.DiscountValue.ToString("N0")</td><td>@(v.MinOrderAmount?.ToString("N0") ?? "N/A")</td><td>@v.ValidFrom.ToString("dd/MM/yyyy") - @v.ValidTo.ToString("dd/MM/yyyy")</td><td>@v.UsedCount / @(v.UsageLimit?.ToString() ?? "∞")</td><td><span class="badge-soft @(v.IsActive ? "badge-completed" : "badge-cancelled")">@(v.IsActive ? "Đang hoạt động" : "Đã tắt")</span></td><td><form asp-action="SetStatus" method="post" class="m-0">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@v.Id" /><input type="hidden" name="isActive" value="@(!v.IsActive)" /><button class="btn-preview @(v.IsActive ? "danger" : "success")" type="submit">@Html.Raw(v.IsActive ? "<i class='bi bi-toggle-off me-1'></i> Tắt" : "<i class='bi bi-toggle-on me-1'></i> Bật")</button></form></td></tr> }
-    </tbody></table></div>
+
+<section class="admin-card mb-3">
+    <div class="admin-card-header">
+        <div>
+            <h2>Bộ lọc & Tìm kiếm</h2>
+            <p>Tìm kiếm mã giảm giá theo code hoặc loại chiết khấu.</p>
+        </div>
+    </div>
+    <form id="formSearch" method="get" action="~/Vouchers/Search" data-target="searchResult" onsubmit="paginationSearch(event, this, 1)" class="filter-bar">
+        <input type="hidden" name="pageSize" value="5" />
+        <input type="text" name="searchValue" class="form-control" placeholder="Mã giảm giá, loại chiết khấu..." style="max-width:300px" />
+        <button class="btn-preview primary" type="submit"><i class="bi bi-search me-1"></i> Tìm kiếm</button>
+    </form>
 </section>
+
+<div id="searchResult"></div>
+
+<!-- Modal Sửa Voucher -->
+<div class="modal fade" id="editVoucherModal" tabindex="-1" aria-labelledby="editVoucherModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:12px; border:none; box-shadow:0 10px 30px rgba(0,0,0,0.15);">
+            <form id="form-edit-voucher" method="post" asp-action="Edit">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="edit-id" />
+                <div class="modal-header" style="background:#f8f9fa; border-bottom:1px solid #eee; border-top-left-radius:12px; border-top-right-radius:12px;">
+                    <h5 class="modal-title fw-bold text-dark" id="editVoucherModalLabel">Chỉnh sửa voucher</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="padding:1.5rem; text-align:left;">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Mã Voucher</label>
+                        <input type="text" class="form-control" name="VoucherCode" id="edit-code" required readonly style="background:#f1f3f5;" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Loại chiết khấu</label>
+                        <select class="form-select" name="DiscountType" id="edit-type" required>
+                            <option value="Percentage">Theo phần trăm (%)</option>
+                            <option value="FixedAmount">Số tiền cố định (₫)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Giá trị chiết khấu</label>
+                        <input type="number" class="form-control" name="DiscountValue" id="edit-val" required step="any" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Giá trị đơn hàng tối thiểu (₫)</label>
+                        <input type="number" class="form-control" name="MinOrderAmount" id="edit-min" step="any" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Giảm tối đa (₫)</label>
+                        <input type="number" class="form-control" name="MaxDiscount" id="edit-max" step="any" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Ngày hiệu lực</label>
+                        <input type="date" class="form-control" name="ValidFrom" id="edit-from" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Ngày hết hạn</label>
+                        <input type="date" class="form-control" name="ValidTo" id="edit-to" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Giới hạn số lần dùng</label>
+                        <input type="number" class="form-control" name="UsageLimit" id="edit-limit" />
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top:1px solid #eee; background:#f8f9fa; border-bottom-left-radius:12px; border-bottom-right-radius:12px;">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            paginationSearch(null, document.getElementById("formSearch"), 1);
+
+            var editModal = document.getElementById('editVoucherModal');
+            if (editModal) {
+                editModal.addEventListener('show.bs.modal', function (event) {
+                    var button = event.relatedTarget;
+                    var id = button.getAttribute('data-id');
+                    var code = button.getAttribute('data-code');
+                    var type = button.getAttribute('data-type');
+                    var val = button.getAttribute('data-val');
+                    var min = button.getAttribute('data-min');
+                    var max = button.getAttribute('data-max');
+                    var from = button.getAttribute('data-from');
+                    var to = button.getAttribute('data-to');
+                    var limit = button.getAttribute('data-limit');
+
+                    document.getElementById('edit-id').value = id;
+                    document.getElementById('edit-code').value = code;
+                    document.getElementById('edit-type').value = type;
+                    document.getElementById('edit-val').value = val;
+                    document.getElementById('edit-min').value = min || '';
+                    document.getElementById('edit-max').value = max || '';
+                    document.getElementById('edit-from').value = from;
+                    document.getElementById('edit-to').value = to;
+                    document.getElementById('edit-limit').value = limit || '';
+
+                    // Update action url
+                    var form = document.getElementById('form-edit-voucher');
+                    form.action = '/Vouchers/Edit/' + id;
+                });
+            }
+        });
+    </script>
+}

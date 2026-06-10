@@ -47,7 +47,7 @@ public class CreateBookingCommandHandler : IRequestHandler<CreateBookingCommand,
     public async Task<Result<BookingDto>> Handle(CreateBookingCommand request, CancellationToken ct)
     {
         var hotel = await _hotelRepo.GetByIdAsync(request.HotelId);
-        if (hotel is null || hotel.Status != "Approved")
+        if (hotel is null || !hotel.IsActive || hotel.Status != "Approved")
             return Result<BookingDto>.Failure("Hotel not available", "HOTEL_UNAVAILABLE");
 
         decimal subTotal = 0;
@@ -60,8 +60,8 @@ public class CreateBookingCommandHandler : IRequestHandler<CreateBookingCommand,
                 return Result<BookingDto>.Failure($"Room {roomId} is not available", "ROOM_UNAVAILABLE");
 
             var room = await _roomRepo.GetByIdAsync(roomId);
-            if (room is null)
-                return Result<BookingDto>.Failure($"Room {roomId} not found", "NOT_FOUND");
+            if (room is null || !room.IsActive || !room.RoomType.IsActive)
+                return Result<BookingDto>.Failure($"Room {roomId} not found or unavailable", "NOT_FOUND");
 
             var nights = (int)(request.CheckOutDate - request.CheckInDate).TotalDays;
             

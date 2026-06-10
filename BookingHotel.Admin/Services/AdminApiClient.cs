@@ -28,12 +28,23 @@ public interface IAdminApiClient
     Task<IReadOnlyList<AdminPaymentListItem>> GetPaymentsAsync(string? token, string? status = null, string? method = null, CancellationToken cancellationToken = default);
     Task<bool> UpdatePaymentStatusAsync(string? token, int id, string status, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AdminRoomTypeListItem>> GetRoomTypesAsync(string? token, CancellationToken cancellationToken = default);
+    Task<AdminRoomTypeDetailDto?> GetRoomTypeAsync(string? token, int id, CancellationToken cancellationToken = default);
+    Task<bool> CreateRoomTypeAsync(string? token, int hotelId, AdminRoomTypeDetailDto request, CancellationToken cancellationToken = default);
+    Task<bool> UpdateRoomTypeAsync(string? token, int id, AdminRoomTypeDetailDto request, CancellationToken cancellationToken = default);
+    Task<bool> DeleteRoomTypeAsync(string? token, int id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AdminRoomListItem>> GetRoomsAsync(string? token, string? status = null, CancellationToken cancellationToken = default);
+    Task<AdminRoomDetailDto?> GetRoomAsync(string? token, int id, CancellationToken cancellationToken = default);
+    Task<bool> CreateRoomAsync(string? token, int hotelId, AdminRoomDetailDto request, CancellationToken cancellationToken = default);
+    Task<bool> UpdateRoomAsync(string? token, int id, AdminRoomDetailDto request, CancellationToken cancellationToken = default);
+    Task<bool> DeleteRoomAsync(string? token, int id, CancellationToken cancellationToken = default);
     Task<bool> UpdateRoomStatusAsync(string? token, int id, string status, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<AdminAmenityListItem>> GetAmenitiesAsync(string? token, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AdminAmenityListItem>> GetAmenitiesAsync(string? token, bool includeInactive = false, CancellationToken cancellationToken = default);
     Task<bool> CreateAmenityAsync(string? token, AdminAmenityListItem amenity, CancellationToken cancellationToken = default);
+    Task<bool> UpdateAmenityAsync(string? token, int id, AdminAmenityListItem request, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAmenityAsync(string? token, int id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AdminVoucherListItem>> GetVouchersAsync(string? token, CancellationToken cancellationToken = default);
     Task<bool> CreateVoucherAsync(string? token, AdminVoucherListItem voucher, CancellationToken cancellationToken = default);
+    Task<bool> UpdateVoucherAsync(string? token, int id, AdminVoucherListItem request, CancellationToken cancellationToken = default);
     Task<bool> UpdateVoucherStatusAsync(string? token, int id, bool isActive, CancellationToken cancellationToken = default);
     Task<bool> SendTestEmailAsync(string? token, SendNotificationRequest notification, CancellationToken cancellationToken = default);
 }
@@ -203,11 +214,71 @@ public class AdminApiClient : IAdminApiClient
     public Task<IReadOnlyList<AdminRoomTypeListItem>> GetRoomTypesAsync(string? token, CancellationToken cancellationToken = default) =>
         GetListAsync<AdminRoomTypeListItem>(token, "api/roomtypes/admin", cancellationToken);
 
+    public async Task<AdminRoomTypeDetailDto?> GetRoomTypeAsync(string? token, int id, CancellationToken cancellationToken = default)
+    {
+        using var request = AdminApiRequest.Create(HttpMethod.Get, $"api/roomtypes/{id}", token);
+        var response = await _httpClient.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            return null;
+        return await response.Content.ReadFromJsonAsync<AdminRoomTypeDetailDto>(cancellationToken);
+    }
+
+    public async Task<bool> CreateRoomTypeAsync(string? token, int hotelId, AdminRoomTypeDetailDto request, CancellationToken cancellationToken = default)
+    {
+        using var message = AdminApiRequest.CreateJson(HttpMethod.Post, $"api/roomtypes/hotel/{hotelId}", request, token);
+        var response = await _httpClient.SendAsync(message, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> UpdateRoomTypeAsync(string? token, int id, AdminRoomTypeDetailDto request, CancellationToken cancellationToken = default)
+    {
+        using var message = AdminApiRequest.CreateJson(HttpMethod.Put, $"api/roomtypes/{id}", request, token);
+        var response = await _httpClient.SendAsync(message, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> DeleteRoomTypeAsync(string? token, int id, CancellationToken cancellationToken = default)
+    {
+        using var request = AdminApiRequest.Create(HttpMethod.Delete, $"api/roomtypes/{id}", token);
+        var response = await _httpClient.SendAsync(request, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
     public async Task<IReadOnlyList<AdminRoomListItem>> GetRoomsAsync(string? token, string? status = null, CancellationToken cancellationToken = default)
     {
         var path = "api/rooms/admin";
         if (!string.IsNullOrWhiteSpace(status)) path += $"?status={Uri.EscapeDataString(status)}";
         return await GetListAsync<AdminRoomListItem>(token, path, cancellationToken);
+    }
+
+    public async Task<AdminRoomDetailDto?> GetRoomAsync(string? token, int id, CancellationToken cancellationToken = default)
+    {
+        using var request = AdminApiRequest.Create(HttpMethod.Get, $"api/rooms/{id}", token);
+        var response = await _httpClient.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            return null;
+        return await response.Content.ReadFromJsonAsync<AdminRoomDetailDto>(cancellationToken);
+    }
+
+    public async Task<bool> CreateRoomAsync(string? token, int hotelId, AdminRoomDetailDto request, CancellationToken cancellationToken = default)
+    {
+        using var message = AdminApiRequest.CreateJson(HttpMethod.Post, $"api/rooms/hotel/{hotelId}", request, token);
+        var response = await _httpClient.SendAsync(message, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> UpdateRoomAsync(string? token, int id, AdminRoomDetailDto request, CancellationToken cancellationToken = default)
+    {
+        using var message = AdminApiRequest.CreateJson(HttpMethod.Put, $"api/rooms/{id}", request, token);
+        var response = await _httpClient.SendAsync(message, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> DeleteRoomAsync(string? token, int id, CancellationToken cancellationToken = default)
+    {
+        using var request = AdminApiRequest.Create(HttpMethod.Delete, $"api/rooms/{id}", token);
+        var response = await _httpClient.SendAsync(request, cancellationToken);
+        return response.IsSuccessStatusCode;
     }
 
     public async Task<bool> UpdateRoomStatusAsync(string? token, int id, string status, CancellationToken cancellationToken = default)
@@ -217,12 +288,26 @@ public class AdminApiClient : IAdminApiClient
         return response.IsSuccessStatusCode;
     }
 
-    public Task<IReadOnlyList<AdminAmenityListItem>> GetAmenitiesAsync(string? token, CancellationToken cancellationToken = default) =>
-        GetListAsync<AdminAmenityListItem>(token, "api/amenities", cancellationToken);
+    public Task<IReadOnlyList<AdminAmenityListItem>> GetAmenitiesAsync(string? token, bool includeInactive = false, CancellationToken cancellationToken = default) =>
+        GetListAsync<AdminAmenityListItem>(token, $"api/amenities?includeInactive={includeInactive}", cancellationToken);
 
     public async Task<bool> CreateAmenityAsync(string? token, AdminAmenityListItem amenity, CancellationToken cancellationToken = default)
     {
         using var request = AdminApiRequest.CreateJson(HttpMethod.Post, "api/amenities", amenity, token);
+        var response = await _httpClient.SendAsync(request, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> UpdateAmenityAsync(string? token, int id, AdminAmenityListItem request, CancellationToken cancellationToken = default)
+    {
+        using var message = AdminApiRequest.CreateJson(HttpMethod.Put, $"api/amenities/{id}", request, token);
+        var response = await _httpClient.SendAsync(message, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> DeleteAmenityAsync(string? token, int id, CancellationToken cancellationToken = default)
+    {
+        using var request = AdminApiRequest.Create(HttpMethod.Delete, $"api/amenities/{id}", token);
         var response = await _httpClient.SendAsync(request, cancellationToken);
         return response.IsSuccessStatusCode;
     }
@@ -234,6 +319,13 @@ public class AdminApiClient : IAdminApiClient
     {
         using var request = AdminApiRequest.CreateJson(HttpMethod.Post, "api/vouchers", voucher, token);
         var response = await _httpClient.SendAsync(request, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<bool> UpdateVoucherAsync(string? token, int id, AdminVoucherListItem request, CancellationToken cancellationToken = default)
+    {
+        using var message = AdminApiRequest.CreateJson(HttpMethod.Put, $"api/vouchers/{id}", request, token);
+        var response = await _httpClient.SendAsync(message, cancellationToken);
         return response.IsSuccessStatusCode;
     }
 

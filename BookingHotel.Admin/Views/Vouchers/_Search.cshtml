@@ -1,0 +1,111 @@
+@model PagedResult<AdminVoucherListItem>
+@{
+    Layout = null;
+}
+<section class="admin-card">
+    <div class="admin-card-header">
+        <div>
+            <h2>Danh sách voucher</h2>
+            <p>Quản lý các mã giảm giá hiện có trên hệ thống.</p>
+        </div>
+        <span class="badge-soft badge-confirmed">@Model.RowCount voucher</span>
+    </div>
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Loại chiết khấu</th>
+                    <th>Giá trị</th>
+                    <th>Đơn tối thiểu</th>
+                    <th>Giảm tối đa</th>
+                    <th>Thời hạn</th>
+                    <th>Lượt dùng</th>
+                    <th>Trạng thái</th>
+                    <th style="width:200px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.DataItems.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-muted text-center py-4">Không tìm thấy voucher nào phù hợp.</td>
+                    </tr>
+                }
+                @foreach (var v in Model.DataItems)
+                {
+                    <tr>
+                        <td><strong>@v.VoucherCode</strong></td>
+                        <td>@(v.DiscountType == "Percentage" ? "Phần trăm" : "Cố định")</td>
+                        <td>@(v.DiscountType == "Percentage" ? $"{v.DiscountValue}%" : $"{v.DiscountValue.ToString("N0")}₫")</td>
+                        <td>@(v.MinOrderAmount?.ToString("N0") ?? "N/A")₫</td>
+                        <td>@(v.MaxDiscount?.ToString("N0") ?? "N/A")₫</td>
+                        <td>@v.ValidFrom.ToString("dd/MM/yyyy") - @v.ValidTo.ToString("dd/MM/yyyy")</td>
+                        <td>@v.UsedCount / @(v.UsageLimit?.ToString() ?? "∞")</td>
+                        <td>
+                            <span class="badge-soft @(v.IsActive && v.ValidTo >= DateTime.UtcNow ? "badge-completed" : "badge-cancelled")">
+                                @(v.IsActive ? (v.ValidTo >= DateTime.UtcNow ? "Đang hoạt động" : "Hết hạn") : "Đã tắt")
+                            </span>
+                        </td>
+                        <td>
+                            <div class="action-row">
+                                <button class="btn-preview warning" data-bs-toggle="modal" data-bs-target="#editVoucherModal"
+                                        data-id="@v.Id"
+                                        data-code="@v.VoucherCode"
+                                        data-type="@v.DiscountType"
+                                        data-val="@v.DiscountValue"
+                                        data-min="@v.MinOrderAmount"
+                                        data-max="@v.MaxDiscount"
+                                        data-from="@v.ValidFrom.ToString("yyyy-MM-dd")"
+                                        data-to="@v.ValidTo.ToString("yyyy-MM-dd")"
+                                        data-limit="@v.UsageLimit"><i class="bi bi-pencil-square me-1"></i> Sửa</button>
+
+                                <form asp-action="SetStatus" method="post" class="m-0 d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@v.Id" />
+                                    <input type="hidden" name="isActive" value="@(!v.IsActive)" />
+                                    <button class="btn-preview @(v.IsActive ? "danger" : "success")" type="submit">
+                                        @Html.Raw(v.IsActive ? "<i class='bi bi-toggle-off me-1'></i> Tắt" : "<i class='bi bi-toggle-on me-1'></i> Bật")
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Phân trang -->
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer bg-transparent border-top-0 pt-4">
+            <ul class="pagination justify-content-center mb-0">
+                @foreach (var p in Model.GetDisplayPages())
+                {
+                    if (p.IsCurrent)
+                    {
+                        <li class="page-item active">
+                            <a class="page-link bg-primary border-primary text-white">@p.Page</a>
+                        </li>
+                    }
+                    else if (p.IsEllipsis)
+                    {
+                        <li class="page-item disabled">
+                            <a class="page-link text-muted">...</a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="page-item">
+                            <a class="page-link text-primary" href="javascript:;"
+                               onclick="paginationSearch(event, document.getElementById('formSearch'), @p.Page)">
+                                @p.Page
+                            </a>
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    }
+</section>

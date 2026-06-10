@@ -12,7 +12,14 @@ public class HotelRepository : IHotelRepository
     public HotelRepository(ApplicationDbContext db) => _db = db;
 
     public async Task<Hotel?> GetByIdAsync(int id) =>
-        await _db.Hotels.Include(h => h.Manager).Include(h => h.RoomTypes).Include(h => h.Images)
+        await _db.Hotels
+            .Include(h => h.Manager)
+            .Include(h => h.RoomTypes)
+                .ThenInclude(rt => rt.Rooms)
+            .Include(h => h.Images)
+            .Include(h => h.Reviews)
+            .Include(h => h.HotelAmenities)
+                .ThenInclude(ha => ha.Amenity)
             .FirstOrDefaultAsync(h => h.Id == id);
 
     public async Task<IEnumerable<Hotel>> GetAllAsync() =>
@@ -20,7 +27,13 @@ public class HotelRepository : IHotelRepository
 
     public async Task<IEnumerable<Hotel>> SearchAsync(string? city, string? keyword, byte? minRating, int page, int pageSize)
     {
-        var query = _db.Hotels.Where(h => h.IsActive && h.Status == "Approved").AsQueryable();
+        var query = _db.Hotels
+            .Include(h => h.RoomTypes)
+            .Include(h => h.Reviews)
+            .Include(h => h.Images)
+            .Include(h => h.HotelAmenities)
+                .ThenInclude(ha => ha.Amenity)
+            .Where(h => h.IsActive && h.Status == "Approved").AsQueryable();
         if (!string.IsNullOrEmpty(city))
             query = query.Where(h => h.City.Contains(city));
         if (!string.IsNullOrEmpty(keyword))

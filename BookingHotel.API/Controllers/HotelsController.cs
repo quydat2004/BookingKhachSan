@@ -76,7 +76,8 @@ public class HotelsController : ControllerBase
             StarRating = request.StarRating,
             Phone = request.Phone,
             Email = request.Email,
-            Website = request.Website
+            Website = request.Website,
+            BasePrice = request.BasePrice
         });
         return result.IsSuccess ? Ok(result.Data) : BadRequest(result.Error);
     }
@@ -108,13 +109,24 @@ public class HotelsController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteHotel(int id)
     {
-        var hotel = await _db.Hotels.FindAsync(id);
+        var hotel = await _db.Hotels
+            .Include(h => h.RoomTypes)
+            .Include(h => h.Rooms)
+            .FirstOrDefaultAsync(h => h.Id == id);
         if (hotel is null)
             return NotFound("Hotel not found");
         if (!await CanManageHotel(id))
             return Forbid();
 
         hotel.IsActive = false;
+        foreach (var rt in hotel.RoomTypes)
+        {
+            rt.IsActive = false;
+        }
+        foreach (var r in hotel.Rooms)
+        {
+            r.IsActive = false;
+        }
         await _db.SaveChangesAsync();
         return Ok(true);
     }

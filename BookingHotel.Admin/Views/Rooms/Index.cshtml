@@ -1,25 +1,45 @@
-@model IReadOnlyList<AdminRoomListItem>
 @{
     ViewData["Title"] = "Phòng / Kho phòng";
     ViewData["Subtitle"] = "Quản lý kho phòng và trạng thái phòng";
     var currentStatus = ViewData["Status"]?.ToString();
     var statuses = new[] { "Available", "Occupied", "Maintenance", "Reserved" };
 }
-@if (TempData["AdminMessage"] is string message) { <div class="admin-card mb-3"><strong>@message</strong></div> }
-<section class="stat-grid">
-    <article class="stat-card"><span>Tổng phòng</span><strong>@Model.Count</strong><small>Kho phòng</small></article>
-    <article class="stat-card"><span>Còn trống</span><strong>@Model.Count(x => x.Status == "Available")</strong><small>Có thể bán</small></article>
-    <article class="stat-card"><span>Đang sử dụng</span><strong>@Model.Count(x => x.Status == "Occupied")</strong><small>Đang ở</small></article>
-    <article class="stat-card"><span>Bảo trì</span><strong>@Model.Count(x => x.Status == "Maintenance")</strong><small>Bảo trì</small></article>
-</section>
-<section class="admin-card"><div class="admin-card-header"><div><h2>Bộ lọc kho phòng</h2><p>Lọc danh sách các phòng theo trạng thái.</p></div><a class="btn-preview primary" asp-action="Index"><i class="bi bi-grid me-1"></i> Tất cả</a></div><form method="get" class="filter-bar"><select class="form-select" name="status" style="max-width:220px"><option value="">Trạng thái</option>@foreach (var s in statuses) { <option value="@s" selected="@(currentStatus == s)">@FormatStatus(s)</option> }</select><button class="btn-preview primary" type="submit"><i class="bi bi-filter me-1"></i> Lọc</button></form></section>
-<section class="admin-card"><div class="admin-card-header"><div><h2>Danh sách phòng</h2><p>Cập nhật trạng thái phòng.</p></div></div><div class="table-wrap"><table class="admin-table"><thead><tr><th>Khách sạn</th><th>Phòng</th><th>Loại phòng</th><th>Tầng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-@if (Model.Count == 0) { <tr><td colspan="6" class="text-muted">Không có dữ liệu.</td></tr> }
-@foreach (var room in Model) { <tr><td>@room.HotelName</td><td><strong>@room.RoomNumber</strong></td><td>@room.TypeName</td><td>@(room.FloorNumber?.ToString() ?? "N/A")</td><td><span class="badge-soft @Badge(room.Status)">@FormatStatus(room.Status)</span></td><td><div class="action-row">@foreach (var s in statuses) { if (s != room.Status) { <form asp-action="SetStatus" method="post" class="m-0">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@room.Id" /><input type="hidden" name="status" value="@s" /><button class="btn-preview" type="submit"><i class="bi @FormatIcon(s) me-1"></i>@FormatStatus(s)</button></form> } }</div></td></tr> }
-</tbody></table></div></section>
-@functions {
-    private static string Badge(string s) => s switch { "Available" => "badge-completed", "Occupied" => "badge-confirmed", "Maintenance" => "badge-pending", "Reserved" => "badge-checkedin", _ => "badge-confirmed" };
 
+@section PageToolBar {
+    <a asp-action="Create" class="btn-preview primary">
+        <i class="bi bi-plus-circle me-1"></i> Bổ sung
+    </a>
+}
+
+@if (TempData["AdminMessage"] is string message)
+{
+    <div class="admin-card mb-3"><strong>@message</strong></div>
+}
+
+<section class="admin-card">
+    <div class="admin-card-header">
+        <div>
+            <h2>Bộ lọc kho phòng</h2>
+            <p>Tìm kiếm và lọc danh sách phòng theo trạng thái, số phòng, hoặc khách sạn.</p>
+        </div>
+    </div>
+    <form id="formSearch" method="get" action="~/Rooms/Search" data-target="searchResult" onsubmit="paginationSearch(event, this, 1)" class="filter-bar">
+        <input type="hidden" name="pageSize" value="5" />
+        <select class="form-select" name="status" style="max-width:220px">
+            <option value="">Trạng thái: Tất cả</option>
+            @foreach (var s in statuses)
+            {
+                <option value="@s" selected="@(currentStatus == s)">@FormatStatus(s)</option>
+            }
+        </select>
+        <input type="text" name="searchValue" class="form-control" placeholder="Số phòng, tên khách sạn, loại..." style="max-width:300px" />
+        <button class="btn-preview primary" type="submit"><i class="bi bi-search me-1"></i> Tìm kiếm</button>
+    </form>
+</section>
+
+<div id="searchResult"></div>
+
+@functions {
     private static string FormatStatus(string s) => s switch
     {
         "Available" => "Còn trống",
@@ -28,13 +48,12 @@
         "Reserved" => "Đã đặt trước",
         _ => s
     };
+}
 
-    private static string FormatIcon(string s) => s switch
-    {
-        "Available" => "bi-check-circle",
-        "Occupied" => "bi-door-closed",
-        "Maintenance" => "bi-tools",
-        "Reserved" => "bi-bookmark",
-        _ => "bi-question-circle"
-    };
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            paginationSearch(null, document.getElementById("formSearch"), 1);
+        });
+    </script>
 }

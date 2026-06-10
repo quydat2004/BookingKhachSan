@@ -17,7 +17,7 @@ public class FileService : IFileService
     {
         if (file == null) return string.Empty;
 
-        var wwwRootPath = _webHostEnvironment.WebRootPath;
+        var wwwRootPath = _webHostEnvironment.WebRootPath ?? Path.Combine(_webHostEnvironment.ContentRootPath, "wwwroot");
         var fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
         var path = Path.Combine(wwwRootPath, "uploads", folderName);
 
@@ -37,7 +37,7 @@ public class FileService : IFileService
 
     public void DeleteFile(string fileName)
     {
-        var wwwRootPath = _webHostEnvironment.WebRootPath;
+        var wwwRootPath = _webHostEnvironment.WebRootPath ?? Path.Combine(_webHostEnvironment.ContentRootPath, "wwwroot");
         var path = Path.Combine(wwwRootPath, fileName.TrimStart('/'));
         if (File.Exists(path))
         {

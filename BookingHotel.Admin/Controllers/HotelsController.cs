@@ -15,12 +15,40 @@ public class HotelsController : AdminControllerBase
 
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        var model = new AdminHotelsViewModel
+        var pendingHotels = await _apiClient.GetPendingHotelsAsync(AdminToken, cancellationToken);
+        return View(pendingHotels);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Search(string? searchValue, int page = 1, int pageSize = 5, CancellationToken cancellationToken = default)
+    {
+        var hotels = await _apiClient.SearchHotelsAsync(AdminToken, cancellationToken);
+        
+        if (!string.IsNullOrWhiteSpace(searchValue))
         {
-            Hotels = await _apiClient.SearchHotelsAsync(AdminToken, cancellationToken),
-            PendingHotels = await _apiClient.GetPendingHotelsAsync(AdminToken, cancellationToken)
+            searchValue = searchValue.Trim().ToLowerInvariant();
+            hotels = hotels.Where(h => 
+                h.HotelName.ToLowerInvariant().Contains(searchValue) || 
+                h.Address.ToLowerInvariant().Contains(searchValue) ||
+                h.City.ToLowerInvariant().Contains(searchValue)
+            ).ToList();
+        }
+
+        var rowCount = hotels.Count;
+        var pagedHotels = hotels
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+        var model = new PagedResult<AdminHotelListItem>
+        {
+            Page = page,
+            PageSize = pageSize,
+            RowCount = rowCount,
+            DataItems = pagedHotels
         };
-        return View(model);
+
+        return PartialView("_Search", model);
     }
 
     [HttpPost]
@@ -94,7 +122,8 @@ public class HotelsController : AdminControllerBase
                 StarRating = model.StarRating,
                 Phone = model.Phone,
                 Email = model.Email,
-                Website = model.Website
+                Website = model.Website,
+                BasePrice = model.BasePrice
             };
             success = await _apiClient.CreateHotelAsync(AdminToken, request, cancellationToken);
             TempData["AdminMessage"] = success ? "Bổ sung khách sạn thành công." : "Bổ sung khách sạn thất bại.";

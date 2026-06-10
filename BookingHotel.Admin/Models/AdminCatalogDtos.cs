@@ -39,6 +39,25 @@ public class AdminRoomTypeListItem
     public int RoomCount { get; set; }
 }
 
+public class AdminRoomTypeDetailDto
+{
+    public int Id { get; set; }
+    public int HotelId { get; set; }
+    public string HotelName { get; set; } = string.Empty;
+    public string TypeName { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public int Capacity { get; set; }
+    public int BedCount { get; set; } = 1;
+    public string? BedType { get; set; }
+    public decimal? RoomSize { get; set; }
+    public decimal Price { get; set; }
+    public decimal? WeekendPrice { get; set; }
+    public decimal? HolidayPrice { get; set; }
+    public int MaxAdults { get; set; } = 2;
+    public int MaxChildren { get; set; } = 1;
+    public bool IsActive { get; set; } = true;
+}
+
 public class AdminRoomListItem
 {
     public int Id { get; set; }
@@ -50,6 +69,20 @@ public class AdminRoomListItem
     public int? FloorNumber { get; set; }
     public string Status { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+}
+
+public class AdminRoomDetailDto
+{
+    public int Id { get; set; }
+    public int HotelId { get; set; }
+    public string HotelName { get; set; } = string.Empty;
+    public int RoomTypeId { get; set; }
+    public string TypeName { get; set; } = string.Empty;
+    public string RoomNumber { get; set; } = string.Empty;
+    public int? FloorNumber { get; set; }
+    public string Status { get; set; } = "Available";
+    public string? Notes { get; set; }
+    public bool IsActive { get; set; } = true;
 }
 
 public class AdminAmenityListItem

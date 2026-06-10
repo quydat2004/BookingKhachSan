@@ -1,0 +1,127 @@
+@model AdminRoomDetailDto
+@{
+    var isEdit = Model.Id > 0;
+    var hotels = ViewBag.Hotels as IReadOnlyList<AdminHotelListItem> ?? new List<AdminHotelListItem>();
+    var roomTypes = ViewBag.RoomTypes as IReadOnlyList<AdminRoomTypeListItem> ?? new List<AdminRoomTypeListItem>();
+}
+
+@section PageToolBar {
+    <button type="submit" form="formEditRoom" class="btn-preview primary me-2">
+        <i class="bi bi-save me-1"></i> Lưu dữ liệu
+    </button>
+    <a asp-action="Index" class="btn-preview">
+        <i class="bi bi-arrow-left me-1"></i> Quay lại
+    </a>
+}
+
+<div class="admin-card">
+    <div class="admin-card-header">
+        <div>
+            <h2><i class="bi bi-key me-2 text-primary"></i>Thông tin phòng</h2>
+            <p>Nhập thông tin số phòng, tầng và loại phòng tương ứng.</p>
+        </div>
+    </div>
+    
+    <form id="formEditRoom" asp-action="Save" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="HotelId" class="form-label fw-bold">Khách sạn <span class="text-danger">*</span></label>
+                @if (isEdit)
+                {
+                    <input type="hidden" asp-for="HotelId" />
+                    <input class="form-control" value="@Model.HotelName" readonly />
+                }
+                else
+                {
+                    <select asp-for="HotelId" class="form-select" id="selectHotel" required>
+                        <option value="">-- Chọn khách sạn --</option>
+                        @foreach (var hotel in hotels)
+                        {
+                            <option value="@hotel.Id">@hotel.HotelName (@hotel.City)</option>
+                        }
+                    </select>
+                }
+                <span asp-validation-for="HotelId" class="text-danger small"></span>
+            </div>
+            
+            <div class="col-md-6">
+                <label asp-for="RoomTypeId" class="form-label fw-bold">Loại phòng <span class="text-danger">*</span></label>
+                @if (isEdit)
+                {
+                    <select asp-for="RoomTypeId" class="form-select" required>
+                        @foreach (var rt in roomTypes)
+                        {
+                            <option value="@rt.Id" selected="@(rt.Id == Model.RoomTypeId)">@rt.TypeName</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <select asp-for="RoomTypeId" class="form-select" id="selectRoomType" required>
+                        <option value="">-- Chọn loại phòng --</option>
+                    </select>
+                }
+                <span asp-validation-for="RoomTypeId" class="text-danger small"></span>
+            </div>
+            
+            <div class="col-md-4">
+                <label asp-for="RoomNumber" class="form-label fw-bold">Số phòng <span class="text-danger">*</span></label>
+                <input asp-for="RoomNumber" class="form-control" placeholder="Ví dụ: 101, 204, P.302..." required />
+                <span asp-validation-for="RoomNumber" class="text-danger small"></span>
+            </div>
+            
+            <div class="col-md-4">
+                <label asp-for="FloorNumber" class="form-label fw-bold">Tầng số</label>
+                <input asp-for="FloorNumber" type="number" class="form-control" placeholder="Ví dụ: 1, 2, 3..." />
+                <span asp-validation-for="FloorNumber" class="text-danger small"></span>
+            </div>
+            
+            <div class="col-md-4">
+                <label asp-for="Status" class="form-label fw-bold">Trạng thái phòng <span class="text-danger">*</span></label>
+                <select asp-for="Status" class="form-select" required>
+                    <option value="Available">Available (Còn trống)</option>
+                    <option value="Occupied">Occupied (Có khách ở)</option>
+                    <option value="Maintenance">Maintenance (Bảo trì)</option>
+                    <option value="Reserved">Reserved (Đã đặt trước)</option>
+                </select>
+                <span asp-validation-for="Status" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-12">
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" asp-for="IsActive" id="isActiveSwitch" />
+                    <label class="form-check-label fw-bold" for="isActiveSwitch">Trạng thái hoạt động (Cho phép thuê/bán)</label>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Notes" class="form-label fw-bold">Ghi chú phòng</label>
+                <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Ghi chú về thiết bị hỏng, hướng phòng, ban công..."></textarea>
+                <span asp-validation-for="Notes" class="text-danger small"></span>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#selectHotel').change(function() {
+                var hotelId = $(this).val();
+                var selectRoomType = $('#selectRoomType');
+                selectRoomType.empty();
+                selectRoomType.append('<option value="">-- Chọn loại phòng --</option>');
+                if (hotelId) {
+                    $.getJSON('/Rooms/GetRoomTypesByHotel', { hotelId: hotelId }, function(data) {
+                        $.each(data, function(index, item) {
+                            selectRoomType.append('<option value="' + item.id + '">' + item.typeName + '</option>');
+                        });
+                    });
+                }
+            });
+        });
+    </script>
+}

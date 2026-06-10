@@ -95,6 +95,7 @@ public class AdminHotelDetailDto
     public string? Email { get; set; }
     public string? Website { get; set; }
     public List<string> Images { get; set; } = new();
+    public decimal? BasePrice { get; set; }
 }
 
 public class AdminCreateHotelRequest
@@ -108,6 +109,7 @@ public class AdminCreateHotelRequest
     public string? Phone { get; set; }
     public string? Email { get; set; }
     public string? Website { get; set; }
+    public decimal? BasePrice { get; set; }
 }
 
 public class AdminUpdateHotelRequest

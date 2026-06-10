@@ -14,10 +14,16 @@ public class MappingProfile : Profile
             .ForMember(dest => dest.ManagerName, opt => opt.MapFrom(src => src.Manager != null ? src.Manager.FullName : ""))
             .ForMember(dest => dest.PhoneNumber, opt => opt.MapFrom(src => src.Phone))
             .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
-            .ForMember(dest => dest.Amenities, opt => opt.MapFrom(src => src.HotelAmenities.Select(ha => ha.Amenity)));
+            .ForMember(dest => dest.Amenities, opt => opt.MapFrom(src => src.HotelAmenities.Select(ha => ha.Amenity)))
+            .ForMember(dest => dest.MinPrice, opt => opt.MapFrom(src => src.RoomTypes.Any() ? src.RoomTypes.Min(rt => rt.Price) : (decimal?)null))
+            .ForMember(dest => dest.AvgRating, opt => opt.MapFrom(src => src.Reviews.Any() ? src.Reviews.Average(r => r.Rating) : (double?)null))
+            .ForMember(dest => dest.TotalReviews, opt => opt.MapFrom(src => src.Reviews.Count))
+            .ForMember(dest => dest.ThumbnailUrl, opt => opt.MapFrom(src => src.Images.FirstOrDefault(i => i.IsThumbnail) != null ? src.Images.FirstOrDefault(i => i.IsThumbnail)!.ImageUrl : (src.Images.FirstOrDefault() != null ? src.Images.FirstOrDefault()!.ImageUrl : null)));
         CreateMap<Domain.Entities.Hotel, DTOs.Hotels.HotelDetailDto>()
             .ForMember(dest => dest.Images, opt => opt.MapFrom(src => src.Images.Select(i => i.ImageUrl)))
-            .ForMember(dest => dest.Amenities, opt => opt.MapFrom(src => src.HotelAmenities.Select(ha => ha.Amenity)));
+            .ForMember(dest => dest.Amenities, opt => opt.MapFrom(src => src.HotelAmenities.Select(ha => ha.Amenity)))
+            .ForMember(dest => dest.AvgRating, opt => opt.MapFrom(src => src.Reviews.Any() ? src.Reviews.Average(r => r.Rating) : (double?)null))
+            .ForMember(dest => dest.TotalReviews, opt => opt.MapFrom(src => src.Reviews.Count));
         CreateMap<Domain.Entities.Amenity, DTOs.Hotels.HotelAmenityDto>();
         CreateMap<Domain.Entities.RoomType, DTOs.Hotels.RoomTypeSummaryDto>()
             .ForMember(dest => dest.AvailableRooms, opt => opt.MapFrom(src => src.Rooms.Count(r => r.IsActive && r.Status == "Available")));

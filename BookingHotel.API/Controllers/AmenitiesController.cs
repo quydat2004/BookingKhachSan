@@ -15,9 +15,11 @@ public class AmenitiesController : ControllerBase
     public AmenitiesController(ApplicationDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<IActionResult> GetAmenities(string? category = null)
+    public async Task<IActionResult> GetAmenities(string? category = null, bool includeInactive = false)
     {
-        var query = _db.Amenities.Where(a => a.IsActive).AsQueryable();
+        var query = _db.Amenities.AsQueryable();
+        if (!includeInactive)
+            query = query.Where(a => a.IsActive);
         if (!string.IsNullOrWhiteSpace(category))
             query = query.Where(a => a.Category == category);
 

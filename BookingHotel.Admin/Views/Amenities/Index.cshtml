@@ -1,29 +1,119 @@
-@model IReadOnlyList<AdminAmenityListItem>
 @{
     ViewData["Title"] = "Tiện nghi";
     ViewData["Subtitle"] = "Quản lý tiện nghi khách sạn và tiện nghi phòng";
 }
 @if (TempData["AdminMessage"] is string message) { <div class="admin-card mb-3"><strong>@message</strong></div> }
 <section class="stat-grid">
-    <article class="stat-card"><span>Tổng tiện nghi</span><strong>@Model.Count</strong><small>Tiện nghi</small></article>
-    <article class="stat-card"><span>Đang hoạt động</span><strong>@Model.Count(x => x.IsActive)</strong><small>Hoạt động</small></article>
-    <article class="stat-card"><span>Danh mục</span><strong>@Model.Select(x => x.Category).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().Count()</strong><small>Nhóm tiện nghi</small></article>
-    <article class="stat-card"><span>Ẩn</span><strong>@Model.Count(x => !x.IsActive)</strong><small>Đã ẩn</small></article>
+    <article class="stat-card"><span>Tổng tiện nghi</span><strong>@ViewBag.TotalCount</strong><small>Tiện nghi</small></article>
+    <article class="stat-card"><span>Đang hoạt động</span><strong>@ViewBag.ActiveCount</strong><small>Hiển thị</small></article>
+    <article class="stat-card"><span>Danh mục nhóm</span><strong>@ViewBag.CategoryCount</strong><small>Nhóm khác nhau</small></article>
+    <article class="stat-card"><span>Đang ẩn</span><strong>@ViewBag.InactiveCount</strong><small>Không hiển thị</small></article>
 </section>
+
 <section class="admin-card">
     <div class="admin-card-header"><div><h2>Thêm tiện nghi</h2><p>Thêm tiện nghi mới vào hệ thống danh mục.</p></div></div>
-    <form asp-action="Create" method="post" class="filter-bar">
+    <form asp-action="Create" method="post" class="filter-bar align-items-start flex-wrap gap-2">
         @Html.AntiForgeryToken()
-        <input class="form-control" name="AmenityName" placeholder="Tên tiện nghi" style="max-width:260px" />
-        <input class="form-control" name="IconClass" placeholder="Icon CSS" style="max-width:180px" />
-        <input class="form-control" name="Category" placeholder="Danh mục" style="max-width:180px" />
-        <button class="btn-preview primary" type="submit"><i class="bi bi-plus-circle me-1"></i> Thêm</button>
+        <div style="flex: 1; min-width: 200px;">
+            <input class="form-control" name="AmenityName" placeholder="Tên tiện nghi (ví dụ: Wifi miễn phí)" required />
+        </div>
+        <div style="flex: 1; min-width: 180px;">
+            <input class="form-control" name="IconClass" placeholder="Icon CSS (ví dụ: bi-wifi)" />
+            <small class="text-muted" style="font-size: 11px;">CSS của Bootstrap Icons. Ví dụ: bi-wifi, bi-tv, bi-snow. <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">Xem thư viện</a></small>
+        </div>
+        <div style="flex: 1; min-width: 150px;">
+            <input class="form-control" name="Category" placeholder="Danh mục (Hotel hoặc Room)" />
+        </div>
+        <button class="btn-preview primary" type="submit" style="height: 38px;"><i class="bi bi-plus-circle me-1"></i> Thêm mới</button>
     </form>
 </section>
-<section class="admin-card">
-    <div class="admin-card-header"><div><h2>Danh sách tiện nghi</h2><p>Danh sách tất cả các tiện nghi hiện có trên hệ thống.</p></div></div>
-    <div class="table-wrap"><table class="admin-table"><thead><tr><th>Tên</th><th>Icon</th><th>Danh mục</th><th>Trạng thái</th></tr></thead><tbody>
-    @if (Model.Count == 0) { <tr><td colspan="4" class="text-muted">Không có dữ liệu.</td></tr> }
-    @foreach (var item in Model) { <tr><td><strong>@item.AmenityName</strong></td><td>@(item.IconClass ?? "N/A")</td><td>@(item.Category ?? "N/A")</td><td><span class="badge-soft @(item.IsActive ? "badge-completed" : "badge-cancelled")">@(item.IsActive ? "Đang hoạt động" : "Đã ẩn")</span></td></tr> }
-    </tbody></table></div>
+
+<section class="admin-card mb-3">
+    <div class="admin-card-header">
+        <div>
+            <h2>Bộ lọc & Tìm kiếm</h2>
+            <p>Tìm kiếm tiện nghi theo từ khóa và danh mục.</p>
+        </div>
+    </div>
+    <form id="formSearch" method="get" action="~/Amenities/Search" data-target="searchResult" onsubmit="paginationSearch(event, this, 1)" class="filter-bar">
+        <input type="hidden" name="pageSize" value="5" />
+        <select class="form-select" name="category" style="max-width:220px">
+            <option value="">Danh mục: Tất cả</option>
+            <option value="Hotel">Hotel (Khách sạn)</option>
+            <option value="Room">Room (Phòng)</option>
+        </select>
+        <input type="text" name="searchValue" class="form-control" placeholder="Tên tiện nghi..." style="max-width:300px" />
+        <button class="btn-preview primary" type="submit"><i class="bi bi-search me-1"></i> Tìm kiếm</button>
+    </form>
 </section>
+
+<div id="searchResult"></div>
+
+<!-- Modal Sửa Tiện Nghi -->
+<div class="modal fade" id="editAmenityModal" tabindex="-1" aria-labelledby="editAmenityModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:12px; border:none; box-shadow:0 10px 30px rgba(0,0,0,0.15);">
+            <form id="form-edit-amenity" method="post" asp-action="Edit">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="edit-id" />
+                <div class="modal-header" style="background:#f8f9fa; border-bottom:1px solid #eee; border-top-left-radius:12px; border-top-right-radius:12px;">
+                    <h5 class="modal-title fw-bold text-dark" id="editAmenityModalLabel">Chỉnh sửa tiện nghi</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="padding:1.5rem; text-align:left;">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Tên tiện nghi</label>
+                        <input type="text" class="form-control" name="AmenityName" id="edit-name" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Icon CSS class</label>
+                        <input type="text" class="form-control" name="IconClass" id="edit-icon" placeholder="ví dụ: bi-wifi" />
+                        <small class="text-muted" style="font-size:12px;">CSS của Bootstrap Icons (ví dụ: bi-wifi). <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">Tra cứu icon</a></small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Danh mục</label>
+                        <input type="text" class="form-control" name="Category" id="edit-category" placeholder="Hotel hoặc Room" />
+                    </div>
+                    <div class="mb-3 form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="IsActive" value="true" id="edit-active" />
+                        <label class="form-check-label fw-bold text-dark" for="edit-active">Kích hoạt hiển thị</label>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top:1px solid #eee; background:#f8f9fa; border-bottom-left-radius:12px; border-bottom-right-radius:12px;">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            paginationSearch(null, document.getElementById("formSearch"), 1);
+
+            var editModal = document.getElementById('editAmenityModal');
+            if (editModal) {
+                editModal.addEventListener('show.bs.modal', function (event) {
+                    var button = event.relatedTarget;
+                    var id = button.getAttribute('data-id');
+                    var name = button.getAttribute('data-name');
+                    var icon = button.getAttribute('data-icon');
+                    var category = button.getAttribute('data-category');
+                    var active = button.getAttribute('data-active') === 'True' || button.getAttribute('data-active') === 'true';
+
+                    document.getElementById('edit-id').value = id;
+                    document.getElementById('edit-name').value = name;
+                    document.getElementById('edit-icon').value = icon || '';
+                    document.getElementById('edit-category').value = category || '';
+                    document.getElementById('edit-active').checked = active;
+
+                    // Update action url
+                    var form = document.getElementById('form-edit-amenity');
+                    form.action = '/Amenities/Edit/' + id;
+                });
+            }
+        });
+    </script>
+}

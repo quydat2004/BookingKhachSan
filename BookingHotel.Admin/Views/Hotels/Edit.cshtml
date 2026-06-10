@@ -58,6 +58,15 @@
                 </select>
                 <span asp-validation-for="StarRating" class="text-danger small"></span>
             </div>
+
+            @if (!isEdit)
+            {
+                <div class="col-md-12">
+                    <label asp-for="BasePrice" class="form-label fw-bold">Giá phòng tiêu chuẩn / đêm (VNĐ) <span class="text-danger">*</span></label>
+                    <input asp-for="BasePrice" type="number" min="1000" class="form-control" placeholder="Ví dụ: 500000" required />
+                    <span asp-validation-for="BasePrice" class="text-danger small"></span>
+                </div>
+            }
             
             <div class="col-md-4">
                 <label asp-for="Address" class="form-label fw-bold">Địa chỉ <span class="text-danger">*</span></label>

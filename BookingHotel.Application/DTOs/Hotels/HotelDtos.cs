@@ -77,6 +77,7 @@ public class CreateHotelRequest
     public string? Website { get; set; }
     public TimeSpan? CheckInTime { get; set; }
     public TimeSpan? CheckOutTime { get; set; }
+    public decimal? BasePrice { get; set; }
 }
 
 public class UpdateHotelRequest

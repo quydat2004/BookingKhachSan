@@ -13,16 +13,36 @@ public class UsersController : AdminControllerBase
         _apiClient = apiClient;
     }
 
-    public async Task<IActionResult> Index(string? keyword, string? role, bool? isActive, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        var model = new AdminUsersViewModel
+        var users = await _apiClient.GetUsersAsync(AdminToken, null, null, null, cancellationToken);
+        ViewBag.TotalCount = users.Count;
+        ViewBag.CustomerCount = users.Count(x => x.Role == "Customer");
+        ViewBag.ManagerCount = users.Count(x => x.Role == "HotelManager");
+        ViewBag.LockedCount = users.Count(x => !x.IsActive);
+        return View();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Search(string? keyword, string? role, bool? isActive, int page = 1, int pageSize = 5, CancellationToken cancellationToken = default)
+    {
+        var users = await _apiClient.GetUsersAsync(AdminToken, keyword, role, isActive, cancellationToken);
+        
+        var rowCount = users.Count;
+        var pagedUsers = users
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+        var model = new PagedResult<AdminUserListItem>
         {
-            Keyword = keyword,
-            Role = role,
-            IsActive = isActive,
-            Users = await _apiClient.GetUsersAsync(AdminToken, keyword, role, isActive, cancellationToken)
+            Page = page,
+            PageSize = pageSize,
+            RowCount = rowCount,
+            DataItems = pagedUsers
         };
-        return View(model);
+
+        return PartialView("_Search", model);
     }
 
     [HttpPost]

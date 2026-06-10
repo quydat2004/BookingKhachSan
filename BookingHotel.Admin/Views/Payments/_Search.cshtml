@@ -1,0 +1,124 @@
+@model PagedResult<AdminPaymentListItem>
+@{
+    Layout = null;
+}
+
+<section class="admin-card">
+    <div class="admin-card-header">
+        <div>
+            <h2>Danh sách giao dịch</h2>
+            <p>Theo dõi trạng thái thanh toán gắn với đặt phòng.</p>
+        </div>
+        <span class="badge-soft badge-confirmed">@Model.RowCount giao dịch</span>
+    </div>
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Mã giao dịch</th>
+                    <th>Booking</th>
+                    <th>Khách hàng</th>
+                    <th>Phương thức</th>
+                    <th>Số tiền</th>
+                    <th>Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.DataItems.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-muted text-center py-4">Không tìm thấy dữ liệu thanh toán phù hợp.</td>
+                    </tr>
+                }
+                @foreach (var p in Model.DataItems)
+                {
+                    <tr>
+                        <td>
+                            <strong>@(p.TransactionId ?? $"PAY-{p.Id}")</strong>
+                            <span class="entity-subtitle">@p.PaymentGateway</span>
+                        </td>
+                        <td>@p.BookingCode</td>
+                        <td>@p.CustomerName</td>
+                        <td>@FormatMethod(p.PaymentMethod)</td>
+                        <td><strong>@p.Amount.ToString("N0")₫</strong></td>
+                        <td>@(p.PaymentDate?.ToString("dd/MM/yyyy HH:mm") ?? p.CreatedAt.ToString("dd/MM/yyyy HH:mm"))</td>
+                        <td>
+                            <span class="badge-soft @Badge(p.PaymentStatus)">@FormatStatus(p.PaymentStatus)</span>
+                        </td>
+                        <td>
+                            <div class="action-row">
+                                <button class="btn-preview info" data-bs-toggle="modal" data-bs-target="#paymentDetailModal" 
+                                        data-id="@p.Id" 
+                                        data-txid="@(p.TransactionId ?? $"PAY-{p.Id}")" 
+                                        data-gateway="@(p.PaymentGateway ?? "N/A")" 
+                                        data-booking="@p.BookingCode" 
+                                        data-customer="@p.CustomerName" 
+                                        data-method="@FormatMethod(p.PaymentMethod)" 
+                                        data-amount="@p.Amount.ToString("N0")₫" 
+                                        data-date="@(p.PaymentDate?.ToString("dd/MM/yyyy HH:mm") ?? p.CreatedAt.ToString("dd/MM/yyyy HH:mm"))" 
+                                        data-status="@p.PaymentStatus" 
+                                        data-status-text="@FormatStatus(p.PaymentStatus)"><i class="bi bi-eye me-1"></i> Chi tiết</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Phân trang -->
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer bg-transparent border-top-0 pt-4">
+            <ul class="pagination justify-content-center mb-0">
+                @foreach (var p in Model.GetDisplayPages())
+                {
+                    if (p.IsCurrent)
+                    {
+                        <li class="page-item active">
+                            <a class="page-link bg-primary border-primary text-white">@p.Page</a>
+                        </li>
+                    }
+                    else if (p.IsEllipsis)
+                    {
+                        <li class="page-item disabled">
+                            <a class="page-link text-muted">...</a>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="page-item">
+                            <a class="page-link text-primary" href="javascript:;"
+                               onclick="paginationSearch(event, document.getElementById('formSearch'), @p.Page)">
+                                @p.Page
+                            </a>
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    }
+</section>
+
+@functions {
+    private static string Badge(string s) => s switch { "Pending" => "badge-pending", "Completed" => "badge-completed", "Failed" => "badge-failed", "Refunded" => "badge-refunded", _ => "badge-confirmed" };
+
+    private static string FormatStatus(string s) => s switch
+    {
+        "Pending" => "Chờ thanh toán",
+        "Completed" => "Hoàn thành",
+        "Failed" => "Thất bại",
+        "Refunded" => "Đã hoàn tiền",
+        _ => s
+    };
+
+    private static string FormatMethod(string m) => m switch
+    {
+        "VNPay" => "VNPay",
+        "MoMo" => "MoMo",
+        "Cash" => "Tiền mặt",
+        _ => m
+    };
+}

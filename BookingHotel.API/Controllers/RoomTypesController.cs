@@ -27,7 +27,7 @@ public class RoomTypesController : ControllerBase
     [HttpGet("admin")]
     public async Task<IActionResult> GetAllRoomTypes(int? hotelId = null)
     {
-        var query = _db.RoomTypes.Include(rt => rt.Hotel).AsQueryable();
+        var query = _db.RoomTypes.Include(rt => rt.Hotel).Where(rt => rt.Hotel.IsActive && rt.IsActive).AsQueryable();
         if (hotelId.HasValue)
             query = query.Where(rt => rt.HotelId == hotelId.Value);
 
@@ -58,6 +58,32 @@ public class RoomTypesController : ControllerBase
             .Select(rt => ToDto(rt))
             .ToListAsync();
         return Ok(roomTypes);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetRoomType(int id)
+    {
+        var roomType = await _db.RoomTypes.Include(rt => rt.Hotel).FirstOrDefaultAsync(rt => rt.Id == id);
+        if (roomType is null)
+            return NotFound("Room type not found");
+        return Ok(new
+        {
+            roomType.Id,
+            roomType.HotelId,
+            roomType.Hotel.HotelName,
+            roomType.TypeName,
+            roomType.Description,
+            roomType.Capacity,
+            roomType.BedCount,
+            roomType.BedType,
+            roomType.RoomSize,
+            roomType.Price,
+            roomType.WeekendPrice,
+            roomType.HolidayPrice,
+            roomType.MaxAdults,
+            roomType.MaxChildren,
+            roomType.IsActive
+        });
     }
 
     [Authorize(Roles = "HotelManager,Admin")]
@@ -109,6 +135,25 @@ public class RoomTypesController : ControllerBase
         roomType.IsActive = request.IsActive ?? roomType.IsActive;
         await _db.SaveChangesAsync();
         return Ok(ToDto(roomType));
+    }
+
+    [Authorize(Roles = "HotelManager,Admin")]
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteRoomType(int id)
+    {
+        var roomType = await _db.RoomTypes.Include(rt => rt.Rooms).FirstOrDefaultAsync(rt => rt.Id == id);
+        if (roomType is null)
+            return NotFound("Room type not found");
+        if (!await CanManageHotel(roomType.HotelId))
+            return Forbid();
+
+        roomType.IsActive = false;
+        foreach (var r in roomType.Rooms)
+        {
+            r.IsActive = false;
+        }
+        await _db.SaveChangesAsync();
+        return Ok(true);
     }
 
     private async Task<bool> CanManageHotel(int hotelId)

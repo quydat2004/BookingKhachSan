@@ -1,17 +1,19 @@
-@model AdminPaymentsViewModel
 @{
     ViewData["Title"] = "Quản lý thanh toán";
     ViewData["Subtitle"] = "Theo dõi giao dịch VNPay, MoMo, tiền mặt và trạng thái đối soát";
     var statuses = new[] { "Pending", "Completed", "Failed", "Refunded" };
     var methods = new[] { "VNPay", "MoMo", "Cash" };
+    var currentStatus = ViewBag.Status as string;
+    var currentMethod = ViewBag.Method as string;
 }
 @if (TempData["AdminMessage"] is string message) { <div class="admin-card mb-3"><strong>@message</strong></div> }
 <section class="stat-grid">
-    <article class="stat-card"><span>Tổng tiền</span><strong>@Model.Payments.Sum(x => x.Amount).ToString("N0")₫</strong><small>@Model.Payments.Count giao dịch</small></article>
-    <article class="stat-card"><span>Đã hoàn tất</span><strong>@Model.Payments.Count(x => x.PaymentStatus == "Completed")</strong><small>Đã thanh toán</small></article>
-    <article class="stat-card"><span>Đang chờ</span><strong>@Model.Payments.Count(x => x.PaymentStatus == "Pending")</strong><small>Cần kiểm tra</small></article>
-    <article class="stat-card"><span>Lỗi/Hoàn tiền</span><strong>@Model.Payments.Count(x => x.PaymentStatus is "Failed" or "Refunded")</strong><small>Theo dõi</small></article>
+    <article class="stat-card"><span>Tổng tiền</span><strong>@(((decimal)(ViewBag.TotalAmount ?? 0m)).ToString("N0"))₫</strong><small>@ViewBag.TotalCount giao dịch</small></article>
+    <article class="stat-card"><span>Đã hoàn tất</span><strong>@ViewBag.CompletedCount</strong><small>Đã thanh toán</small></article>
+    <article class="stat-card"><span>Đang chờ</span><strong>@ViewBag.PendingCount</strong><small>Cần kiểm tra</small></article>
+    <article class="stat-card"><span>Lỗi/Hoàn tiền</span><strong>@ViewBag.FailedCount</strong><small>Theo dõi</small></article>
 </section>
+
 <section class="admin-card">
     <div class="admin-card-header">
         <div>
@@ -19,54 +21,26 @@
             <p>Tìm kiếm và lọc các giao dịch thanh toán theo phương thức và trạng thái.</p>
         </div>
     </div>
-    <form method="get" class="filter-bar">
+    <form id="formSearch" method="get" action="~/Payments/Search" data-target="searchResult" onsubmit="paginationSearch(event, this, 1)" class="filter-bar">
+        <input type="hidden" name="pageSize" value="5" />
         <select class="form-select" name="status" style="max-width:220px">
             <option value="">Trạng thái: Tất cả</option>
-            @foreach (var s in statuses) { <option value="@s" selected="@(Model.Status == s)">@FormatStatus(s)</option> }
+            @foreach (var s in statuses) { <option value="@s" selected="@(currentStatus == s)">@FormatStatus(s)</option> }
         </select>
         <select class="form-select" name="method" style="max-width:220px">
             <option value="">Phương thức: Tất cả</option>
-            @foreach (var m in methods) { <option value="@m" selected="@(Model.Method == m)">@FormatMethod(m)</option> }
+            @foreach (var m in methods) { <option value="@m" selected="@(currentMethod == m)">@FormatMethod(m)</option> }
         </select>
-        <button class="btn-preview primary" type="submit"><i class="bi bi-filter me-1"></i> Lọc</button>
-        @if (!string.IsNullOrEmpty(Model.Status) || !string.IsNullOrEmpty(Model.Method))
+        <input type="text" name="searchValue" class="form-control" placeholder="Mã giao dịch, booking, khách..." style="max-width:260px" />
+        <button class="btn-preview primary" type="submit"><i class="bi bi-search me-1"></i> Tìm kiếm</button>
+        @if (!string.IsNullOrEmpty(currentStatus) || !string.IsNullOrEmpty(currentMethod))
         {
             <a class="btn-preview" asp-action="Index"><i class="bi bi-x-circle me-1"></i> Xóa bộ lọc</a>
         }
     </form>
 </section>
-<section class="admin-card">
-    <div class="admin-card-header"><div><h2>Danh sách giao dịch</h2><p>Theo dõi trạng thái thanh toán gắn với đặt phòng.</p></div><span class="badge-soft badge-confirmed">@Model.Payments.Count giao dịch</span></div>
-    <div class="table-wrap"><table class="admin-table"><thead><tr><th>Mã giao dịch</th><th>Booking</th><th>Khách hàng</th><th>Phương thức</th><th>Số tiền</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-    @if (Model.Payments.Count == 0) { <tr><td colspan="8" class="text-muted">Không tìm thấy dữ liệu thanh toán.</td></tr> }
-    @foreach (var p in Model.Payments) {
-        <tr>
-            <td><strong>@(p.TransactionId ?? $"PAY-{p.Id}")</strong><span class="entity-subtitle">@p.PaymentGateway</span></td>
-            <td>@p.BookingCode</td>
-            <td>@p.CustomerName</td>
-            <td>@FormatMethod(p.PaymentMethod)</td>
-            <td><strong>@p.Amount.ToString("N0")₫</strong></td>
-            <td>@(p.PaymentDate?.ToString("dd/MM/yyyy HH:mm") ?? p.CreatedAt.ToString("dd/MM/yyyy HH:mm"))</td>
-            <td><span class="badge-soft @Badge(p.PaymentStatus)">@FormatStatus(p.PaymentStatus)</span></td>
-            <td>
-                <div class="action-row">
-                    <button class="btn-preview info" data-bs-toggle="modal" data-bs-target="#paymentDetailModal" 
-                            data-id="@p.Id" 
-                            data-txid="@(p.TransactionId ?? $"PAY-{p.Id}")" 
-                            data-gateway="@(p.PaymentGateway ?? "N/A")" 
-                            data-booking="@p.BookingCode" 
-                            data-customer="@p.CustomerName" 
-                            data-method="@FormatMethod(p.PaymentMethod)" 
-                            data-amount="@p.Amount.ToString("N0")₫" 
-                            data-date="@(p.PaymentDate?.ToString("dd/MM/yyyy HH:mm") ?? p.CreatedAt.ToString("dd/MM/yyyy HH:mm"))" 
-                            data-status="@p.PaymentStatus" 
-                            data-status-text="@FormatStatus(p.PaymentStatus)"><i class="bi bi-eye me-1"></i> Chi tiết</button>
-                </div>
-            </td>
-        </tr>
-    }
-    </tbody></table></div>
-</section>
+
+<div id="searchResult"></div>
 
 <!-- Modal chi tiết thanh toán -->
 <div class="modal fade" id="paymentDetailModal" tabindex="-1" aria-labelledby="paymentDetailModalLabel" aria-hidden="true">
@@ -121,8 +95,6 @@
 </div>
 
 @functions {
-    private static string Badge(string s) => s switch { "Pending" => "badge-pending", "Completed" => "badge-completed", "Failed" => "badge-failed", "Refunded" => "badge-refunded", _ => "badge-confirmed" };
-
     private static string FormatStatus(string s) => s switch
     {
         "Pending" => "Chờ thanh toán",
@@ -144,6 +116,9 @@
 @section Scripts {
     <script>
         $(document).ready(function() {
+            // Load page 1 on startup
+            paginationSearch(null, document.getElementById("formSearch"), 1);
+
             var detailModal = document.getElementById('paymentDetailModal');
             if (detailModal) {
                 detailModal.addEventListener('show.bs.modal', function (event) {
