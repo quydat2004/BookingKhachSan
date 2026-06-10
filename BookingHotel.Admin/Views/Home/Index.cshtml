@@ -1,28 +1,30 @@
+@model AdminDashboardViewModel
 @{
     ViewData["Title"] = "Tổng quan hệ thống";
-    ViewData["Subtitle"] = "Theo dõi nhanh booking, thanh toán và review cần xử lý";
+    ViewData["Subtitle"] = "Báo cáo nhanh các hoạt động vận hành, yêu cầu phê duyệt và đặt phòng mới";
+    var latestBookings = Model.Bookings.OrderByDescending(x => x.CreatedAt).Take(5).ToList();
 }
 
 <section class="stat-grid">
     <article class="stat-card">
-        <span>Booking hôm nay</span>
-        <strong>38</strong>
-        <small>+12% so với hôm qua</small>
+        <span>Đặt phòng chờ xác nhận</span>
+        <strong>@Model.PendingBookings</strong>
+        <small>Cần xác nhận</small>
     </article>
     <article class="stat-card">
-        <span>Doanh thu hôm nay</span>
-        <strong>86.400.000₫</strong>
-        <small>VNPay chiếm 62%</small>
+        <span>Đặt phòng đã xác nhận</span>
+        <strong>@Model.ConfirmedBookings</strong>
+        <small>Sắp nhận phòng</small>
     </article>
     <article class="stat-card">
-        <span>Thanh toán chờ xử lý</span>
-        <strong>9</strong>
-        <small>Cần đối soát</small>
+        <span>Khách sạn chờ duyệt</span>
+        <strong>@Model.PendingHotels.Count</strong>
+        <small>Cần phê duyệt</small>
     </article>
     <article class="stat-card">
-        <span>Review chờ duyệt</span>
-        <strong>14</strong>
-        <small>Ưu tiên kiểm duyệt</small>
+        <span>Đánh giá chờ duyệt</span>
+        <strong>@Model.PendingReviews.Count</strong>
+        <small>Cần kiểm duyệt</small>
     </article>
 </section>
 
@@ -30,51 +32,58 @@
     <div class="admin-card">
         <div class="admin-card-header">
             <div>
-                <h2>Booking 7 ngày gần đây</h2>
-                <p>Biểu đồ placeholder để duyệt bố cục trước khi ráp dữ liệu thật.</p>
+                <h2>Việc cần xử lý</h2>
+                <p>Các tác vụ cần ưu tiên vận hành trong ngày.</p>
             </div>
-            <a class="btn-preview primary" asp-controller="Bookings" asp-action="Index">Xem booking</a>
         </div>
-        <div class="chart-placeholder" aria-label="Booking chart placeholder">
-            <span style="height: 44%"></span>
-            <span style="height: 62%"></span>
-            <span style="height: 52%"></span>
-            <span style="height: 76%"></span>
-            <span style="height: 68%"></span>
-            <span style="height: 88%"></span>
-            <span style="height: 72%"></span>
+        <div class="compact-list">
+            <div class="compact-item">
+                <div>
+                    <strong class="entity-title">@Model.PendingBookings đặt phòng chờ xác nhận</strong>
+                    <span class="entity-subtitle">Yêu cầu xác nhận từ khách hàng</span>
+                </div>
+                <span class="badge-soft badge-pending">Booking</span>
+            </div>
+            <div class="compact-item">
+                <div>
+                    <strong class="entity-title">@Model.PendingHotels.Count khách sạn chờ duyệt</strong>
+                    <span class="entity-subtitle">Yêu cầu đăng ký từ đối tác khách sạn</span>
+                </div>
+                <span class="badge-soft badge-confirmed">Hotel</span>
+            </div>
+            <div class="compact-item">
+                <div>
+                    <strong class="entity-title">@Model.PendingReviews.Count đánh giá chờ duyệt</strong>
+                    <span class="entity-subtitle">Nội dung phản hồi mới từ người dùng</span>
+                </div>
+                <span class="badge-soft badge-pending">Review</span>
+            </div>
         </div>
     </div>
 
     <div class="admin-card">
         <div class="admin-card-header">
             <div>
-                <h2>Việc cần xử lý</h2>
-                <p>Ưu tiên các luồng đang phát triển.</p>
+                <h2>Khách sạn chờ duyệt</h2>
+                <p>Cơ sở lưu trú đăng ký mới đang đợi phê duyệt.</p>
             </div>
+            <a class="btn-preview" asp-controller="Hotels" asp-action="Index"><i class="bi bi-eye me-1"></i> Xem chi tiết</a>
         </div>
-        <div class="compact-list">
-            <div class="compact-item">
-                <div>
-                    <strong class="entity-title">5 booking chờ xác nhận</strong>
-                    <span class="entity-subtitle">Pending quá 30 phút</span>
+        <div class="timeline-list">
+            @if (Model.PendingHotels.Count == 0)
+            {
+                <div class="timeline-item"><span class="entity-subtitle">Không có khách sạn nào đang chờ phê duyệt.</span></div>
+            }
+            @foreach (var hotel in Model.PendingHotels.Take(3))
+            {
+                <div class="timeline-item">
+                    <div>
+                        <strong>@hotel.HotelName</strong>
+                        <div class="entity-subtitle">@hotel.City · Khách sạn @hotel.StarRating sao</div>
+                    </div>
+                    <span class="badge-soft badge-pending">Chờ duyệt</span>
                 </div>
-                <span class="badge-soft badge-pending">Booking</span>
-            </div>
-            <div class="compact-item">
-                <div>
-                    <strong class="entity-title">3 giao dịch cần đối soát</strong>
-                    <span class="entity-subtitle">VNPay callback chưa khớp</span>
-                </div>
-                <span class="badge-soft badge-confirmed">Payment</span>
-            </div>
-            <div class="compact-item">
-                <div>
-                    <strong class="entity-title">14 review chờ duyệt</strong>
-                    <span class="entity-subtitle">Có 2 review rating thấp</span>
-                </div>
-                <span class="badge-soft badge-pending">Review</span>
-            </div>
+            }
         </div>
     </div>
 </section>
@@ -82,10 +91,10 @@
 <section class="admin-card">
     <div class="admin-card-header">
         <div>
-            <h2>Booking mới nhất</h2>
-            <p>Dữ liệu mẫu HTML, chưa kết nối API.</p>
+            <h2>Đặt phòng mới nhất</h2>
+            <p>Danh sách các giao dịch đặt phòng gần đây.</p>
         </div>
-        <a class="btn-preview" asp-controller="Bookings" asp-action="Index">Quản lý booking</a>
+        <a class="btn-preview primary" asp-controller="Bookings" asp-action="Index"><i class="bi bi-calendar-check me-1"></i> Quản lý đặt phòng</a>
     </div>
     <div class="table-wrap">
         <table class="admin-table">
@@ -100,74 +109,78 @@
                 </tr>
             </thead>
             <tbody>
-                <tr>
-                    <td><strong>BK-2026-0018</strong></td>
-                    <td>Nguyễn Minh Anh</td>
-                    <td>Prestige Sài Gòn</td>
-                    <td>10/06 - 12/06</td>
-                    <td>2.400.000₫</td>
-                    <td><span class="badge-soft badge-pending">Pending</span></td>
-                </tr>
-                <tr>
-                    <td><strong>BK-2026-0017</strong></td>
-                    <td>Trần Quốc Huy</td>
-                    <td>Hue Riverside Hotel</td>
-                    <td>08/06 - 09/06</td>
-                    <td>1.850.000₫</td>
-                    <td><span class="badge-soft badge-confirmed">Confirmed</span></td>
-                </tr>
-                <tr>
-                    <td><strong>BK-2026-0016</strong></td>
-                    <td>Lê Thanh Mai</td>
-                    <td>Đà Nẵng Ocean View</td>
-                    <td>05/06 - 07/06</td>
-                    <td>3.600.000₫</td>
-                    <td><span class="badge-soft badge-completed">CheckedOut</span></td>
-                </tr>
+                @if (latestBookings.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-muted text-center">Chưa có giao dịch đặt phòng nào.</td></tr>
+                }
+                @foreach (var booking in latestBookings)
+                {
+                    <tr>
+                        <td><strong>@booking.BookingCode</strong></td>
+                        <td>@booking.CustomerName</td>
+                        <td>@booking.HotelName</td>
+                        <td>@booking.CheckInDate.ToString("dd/MM") - @booking.CheckOutDate.ToString("dd/MM")</td>
+                        <td>@booking.TotalAmount.ToString("N0")₫</td>
+                        <td><span class="badge-soft @BadgeClass(booking.Status)">@FormatStatus(booking.Status)</span></td>
+                    </tr>
+                }
             </tbody>
         </table>
     </div>
 </section>
 
-<section class="two-column">
-    <div class="admin-card">
-        <div class="admin-card-header">
-            <div>
-                <h2>Thanh toán gần đây</h2>
-                <p>Kiểm tra nhanh trạng thái giao dịch.</p>
-            </div>
-            <a class="btn-preview" asp-controller="Payments" asp-action="Index">Xem thanh toán</a>
+<section class="admin-card">
+    <div class="admin-card-header">
+        <div>
+            <h2>Đánh giá chờ duyệt mới nhất</h2>
+            <p>Ý kiến phản hồi từ khách hàng cần kiểm duyệt nội dung trước khi hiển thị công khai.</p>
         </div>
-        <div class="timeline-list">
-            <div class="timeline-item">
-                <div><strong>TXN-VNP-88621</strong><div class="entity-subtitle">BK-2026-0018 · VNPay</div></div>
-                <div><strong>2.400.000₫</strong><div><span class="badge-soft badge-pending">Pending</span></div></div>
-            </div>
-            <div class="timeline-item">
-                <div><strong>TXN-MOMO-44219</strong><div class="entity-subtitle">BK-2026-0017 · MoMo</div></div>
-                <div><strong>1.850.000₫</strong><div><span class="badge-soft badge-completed">Completed</span></div></div>
-            </div>
-        </div>
+        <a class="btn-preview" asp-controller="Reviews" asp-action="Index"><i class="bi bi-star me-1"></i> Quản lý đánh giá</a>
     </div>
-
-    <div class="admin-card">
-        <div class="admin-card-header">
-            <div>
-                <h2>Review chờ duyệt</h2>
-                <p>Nội dung mới từ khách hàng.</p>
-            </div>
-            <a class="btn-preview" asp-controller="Reviews" asp-action="Index">Duyệt review</a>
-        </div>
-        <div class="review-card">
-            <div class="d-flex justify-content-between gap-3">
-                <div>
-                    <strong class="entity-title">Prestige Sài Gòn</strong>
-                    <span class="entity-subtitle">Phạm Gia Bảo · 26/05/2026</span>
+    <div class="row g-3 mt-1">
+        @if (Model.PendingReviews.Count == 0)
+        {
+            <div class="col-12"><p class="text-muted mb-0">Không có đánh giá nào cần phê duyệt.</p></div>
+        }
+        @foreach (var review in Model.PendingReviews.Take(2))
+        {
+            <div class="col-md-6">
+                <div class="review-card h-100">
+                    <div class="d-flex justify-content-between gap-3">
+                        <div>
+                            <strong class="entity-title">@review.HotelName</strong>
+                            <span class="entity-subtitle">@review.UserName · @review.ReviewDate.ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+                        <span class="badge-soft badge-pending">Đợi duyệt</span>
+                    </div>
+                    <div class="review-stars my-2">@Stars(review.Rating)</div>
+                    <p class="mb-0 text-muted small">@review.Comment</p>
                 </div>
-                <span class="badge-soft badge-pending">Chờ duyệt</span>
             </div>
-            <div class="review-stars my-2">★★★★☆</div>
-            <p class="mb-0 text-muted">Phòng sạch, nhân viên hỗ trợ nhanh. Cần cải thiện tốc độ check-in giờ cao điểm.</p>
-        </div>
+        }
     </div>
 </section>
+
+@functions {
+    private static string BadgeClass(string status) => status switch
+    {
+        "Pending" => "badge-pending",
+        "Confirmed" => "badge-confirmed",
+        "CheckedIn" => "badge-checkedin",
+        "CheckedOut" => "badge-completed",
+        "Cancelled" => "badge-cancelled",
+        _ => "badge-confirmed"
+    };
+
+    private static string FormatStatus(string status) => status switch
+    {
+        "Pending" => "Chờ xác nhận",
+        "Confirmed" => "Đã xác nhận",
+        "CheckedIn" => "Đã nhận phòng",
+        "CheckedOut" => "Đã trả phòng",
+        "Cancelled" => "Đã hủy",
+        _ => status
+    };
+
+    private static string Stars(byte rating) => new string('★', rating) + new string('☆', Math.Max(0, 5 - rating));
+}

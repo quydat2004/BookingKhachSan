@@ -1,6 +1,6 @@
-﻿namespace BookingHotel.Domain.Entities;
+namespace BookingHotel.Domain.Entities;
 
-public class Image : Common.BaseEntity
+public abstract class Image : Common.BaseEntity
 {
     public byte EntityType { get; set; }
     public int EntityId { get; set; }
@@ -8,4 +8,12 @@ public class Image : Common.BaseEntity
     public bool IsThumbnail { get; set; }
     public int DisplayOrder { get; set; }
     public string? AltText { get; set; }
+}
+
+public class HotelImage : Image
+{
+}
+
+public class RoomTypeImage : Image
+{
 }

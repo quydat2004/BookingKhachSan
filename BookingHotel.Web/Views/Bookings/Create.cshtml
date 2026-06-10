@@ -1,48 +1,78 @@
+@model WebBookingCreateViewModel
 @{
     ViewData["Title"] = "Tạo booking";
+    var hotel = Model.Hotel!;
+    var selectedRoom = Model.Rooms.FirstOrDefault(x => x.Id == Model.Request.RoomId);
+    var roomType = hotel.RoomTypes.FirstOrDefault(x => x.Id == Model.Request.RoomTypeId);
 }
 
 <section class="page-hero">
     <div class="container">
-        <span class="section-subtitle">Booking flow</span>
         <h1>Hoàn tất đặt phòng</h1>
-        <p class="text-muted mb-0">Form HTML tĩnh cho bước xác nhận booking.</p>
+        <p class="text-muted mb-0">Xác nhận thông tin lưu trú và tạo booking.</p>
     </div>
 </section>
 
 <section class="section">
     <div class="container">
-        <div class="row g-4">
+        @if (TempData["BookingError"] is string error)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+        <form asp-action="Create" method="post" class="row g-4">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Request.HotelId" />
+            <input type="hidden" asp-for="Request.RoomTypeId" />
             <div class="col-lg-8">
                 <div class="content-card p-4 mb-4">
                     <h3 class="fw-bold">Thông tin khách sạn</h3>
-                    <div class="room-row mt-3"><div><h4 class="fw-bold">Prestige Sài Gòn</h4><p class="text-muted mb-0">Deluxe King · Quận 1, TP. Hồ Chí Minh</p></div><span class="badge-soft badge-confirmed">Còn phòng</span></div>
+                    <div class="room-row mt-3"><div><h4 class="fw-bold">@hotel.HotelName</h4><p class="text-muted mb-0">@hotel.Address · @hotel.City</p></div><span class="badge-soft badge-confirmed">@hotel.StarRating sao</span></div>
                 </div>
                 <div class="content-card p-4 mb-4">
                     <h3 class="fw-bold">Thời gian lưu trú</h3>
-                    <div class="row g-3 mt-1"><div class="col-md-6"><div class="form-preview">Ngày nhận phòng: 10/06/2026</div></div><div class="col-md-6"><div class="form-preview">Ngày trả phòng: 12/06/2026</div></div></div>
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-6"><label class="form-label fw-bold">Ngày nhận phòng</label><input asp-for="Request.CheckInDate" type="date" class="form-control" /></div>
+                        <div class="col-md-6"><label class="form-label fw-bold">Ngày trả phòng</label><input asp-for="Request.CheckOutDate" type="date" class="form-control" /></div>
+                    </div>
                 </div>
                 <div class="content-card p-4 mb-4">
                     <h3 class="fw-bold">Chọn phòng</h3>
-                    <div class="room-row mt-3"><div><h4 class="fw-bold">Deluxe King</h4><p class="text-muted mb-0">1 giường king · 2 khách · 35m²</p></div><div class="text-lg-end"><div class="price">1.200.000₫/đêm</div><span class="badge-soft badge-completed">Đã chọn</span></div></div>
-                    <div class="room-row"><div><h4 class="fw-bold">Premium Twin</h4><p class="text-muted mb-0">2 giường đơn · 2 khách · 38m²</p></div><div class="text-lg-end"><div class="price">1.450.000₫/đêm</div><button class="btn btn-outline-primary rounded-pill">Chọn</button></div></div>
+                    @if (Model.Rooms.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Không có phòng khả dụng cho loại phòng này.</p>
+                    }
+                    @foreach (var room in Model.Rooms)
+                    {
+                        <label class="room-row w-100" style="cursor:pointer">
+                            <div>
+                                <h4 class="fw-bold">Phòng @room.RoomNumber</h4>
+                                <p class="text-muted mb-0">Tầng @(room.FloorNumber?.ToString() ?? "N/A") · @room.Status</p>
+                            </div>
+                            <div class="text-lg-end">
+                                <input type="radio" asp-for="Request.RoomId" value="@room.Id" checked="@(room.Id == Model.Request.RoomId)" />
+                                <span class="badge-soft @(room.Status == "Available" ? "badge-completed" : "badge-pending")">@room.Status</span>
+                            </div>
+                        </label>
+                    }
                 </div>
                 <div class="content-card p-4">
                     <h3 class="fw-bold">Thông tin khách</h3>
-                    <div class="row g-3 mt-1"><div class="col-md-6"><div class="form-preview">Nguyễn Minh Anh</div></div><div class="col-md-6"><div class="form-preview">2 khách</div></div><div class="col-12"><div class="form-preview">Yêu cầu đặc biệt: Phòng tầng cao, yên tĩnh</div></div><div class="col-md-8"><div class="form-preview">Mã giảm giá: WELCOME10</div></div><div class="col-md-4"><button class="btn btn-outline-primary w-100 h-100 rounded-4">Áp dụng</button></div></div>
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-6"><label class="form-label fw-bold">Số khách</label><input asp-for="Request.NumberOfGuests" type="number" min="1" class="form-control" /></div>
+                        <div class="col-md-6"><label class="form-label fw-bold">Mã giảm giá</label><input asp-for="Request.VoucherCode" class="form-control" placeholder="WELCOME10" /></div>
+                        <div class="col-12"><label class="form-label fw-bold">Yêu cầu đặc biệt</label><textarea asp-for="Request.SpecialRequests" class="form-control" rows="3" placeholder="Phòng tầng cao, yên tĩnh..."></textarea></div>
+                    </div>
                 </div>
             </div>
             <div class="col-lg-4">
                 <aside class="content-card summary-card">
                     <h3 class="fw-bold">Tóm tắt booking</h3>
-                    <div class="summary-line"><span>Deluxe King x 2 đêm</span><strong>2.400.000₫</strong></div>
-                    <div class="summary-line"><span>Giảm giá</span><strong class="text-success">-120.000₫</strong></div>
-                    <div class="summary-line"><span>Thuế phí</span><strong>228.000₫</strong></div>
-                    <div class="summary-line"><span>Tổng thanh toán</span><strong class="summary-total">2.508.000₫</strong></div>
-                    <a class="btn btn-primary btn-lg w-100 rounded-pill mt-3" asp-controller="Payments" asp-action="Process">Xác nhận booking</a>
-                    <p class="text-muted small mt-3 mb-0">Sau khi xác nhận, khách chuyển sang bước thanh toán.</p>
+                    <div class="summary-line"><span>Khách sạn</span><strong>@hotel.HotelName</strong></div>
+                    <div class="summary-line"><span>Loại phòng</span><strong>@(roomType?.TypeName ?? selectedRoom?.RoomNumber ?? "N/A")</strong></div>
+                    <div class="summary-line"><span>Giá từ</span><strong>@(roomType?.Price.ToString("N0") ?? "N/A")₫</strong></div>
+                    <button class="btn btn-primary btn-lg w-100 rounded-pill mt-3" type="submit" @(Model.Rooms.Count == 0 ? "disabled" : "")>Xác nhận booking</button>
                 </aside>
             </div>
-        </div>
+        </form>
     </div>
 </section>

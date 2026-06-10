@@ -14,9 +14,9 @@ public class VNPayService : IVNPayService
 
     public string CreatePaymentUrl(decimal amount, string bookingCode, string returnUrl, string ipAddress)
     {
-        var vnp_TmnCode = _config["PaymentSettings:VnPay:TmnCode"] ?? "MOCK_TMN";
-        var vnp_HashSecret = _config["PaymentSettings:VnPay:HashSecret"] ?? "MOCK_SECRET";
-        var vnp_Url = _config["PaymentSettings:VnPay:Url"] ?? "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+        var vnp_TmnCode = _config["VNPay:TmnCode"] ?? "MOCK_TMN";
+        var vnp_HashSecret = _config["VNPay:HashSecret"] ?? "MOCK_SECRET";
+        var vnp_Url = _config["VNPay:Url"] ?? "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
 
         var sortedList = new SortedList<string, string>
         {
@@ -37,7 +37,7 @@ public class VNPayService : IVNPayService
         var data = new StringBuilder();
         foreach (var kv in sortedList)
         {
-            data.Append(WebUtility.UrlEncode(kv.Key) + "=" + WebUtility.UrlEncode(kv.Value) + "&");
+            data.Append(Uri.EscapeDataString(kv.Key) + "=" + Uri.EscapeDataString(kv.Value) + "&");
         }
         
         string queryString = data.ToString().TrimEnd('&');

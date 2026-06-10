@@ -1,4 +1,4 @@
-﻿namespace BookingHotel.Domain.Entities;
+namespace BookingHotel.Domain.Entities;
 
 public class Hotel : Common.BaseAuditableEntity
 {
@@ -23,7 +23,7 @@ public class Hotel : Common.BaseAuditableEntity
     public ICollection<RoomType> RoomTypes { get; set; } = new List<RoomType>();
     public ICollection<Room> Rooms { get; set; } = new List<Room>();
     public ICollection<HotelAmenity> HotelAmenities { get; set; } = new List<HotelAmenity>();
-    public ICollection<Image> Images { get; set; } = new List<Image>();
+    public ICollection<HotelImage> Images { get; set; } = new List<HotelImage>();
     public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
 }

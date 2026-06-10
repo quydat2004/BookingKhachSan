@@ -1,150 +1,233 @@
 @{
-    ViewData["Title"] = "Quản lý booking";
+    ViewData["Title"] = "Quản lý đặt phòng";
     ViewData["Subtitle"] = "Theo dõi đặt phòng, xác nhận, check-in, check-out và hủy booking";
+    var statuses = new[] { "Pending", "Confirmed", "CheckedIn", "CheckedOut", "Cancelled" };
+    var currentStatus = ViewBag.Status as string;
+}
+
+@if (TempData["AdminMessage"] is string message)
+{
+    <div class="admin-card mb-3"><strong>@message</strong></div>
 }
 
 <section class="stat-grid">
-    <article class="stat-card"><span>Pending</span><strong>12</strong><small>Cần xác nhận</small></article>
-    <article class="stat-card"><span>Confirmed</span><strong>24</strong><small>Sắp nhận phòng</small></article>
-    <article class="stat-card"><span>Checked-in</span><strong>8</strong><small>Đang lưu trú</small></article>
-    <article class="stat-card"><span>Checked-out</span><strong>41</strong><small>Hoàn tất tháng này</small></article>
+    <article class="stat-card"><span>Chờ xác nhận</span><strong>@ViewBag.PendingCount</strong><small>Cần xác nhận</small></article>
+    <article class="stat-card"><span>Đã xác nhận</span><strong>@ViewBag.ConfirmedCount</strong><small>Sắp nhận phòng</small></article>
+    <article class="stat-card"><span>Đã nhận phòng</span><strong>@ViewBag.CheckedInCount</strong><small>Đang lưu trú</small></article>
+    <article class="stat-card"><span>Đã trả phòng</span><strong>@ViewBag.CheckedOutCount</strong><small>Hoàn tất</small></article>
 </section>
 
 <section class="admin-card">
     <div class="admin-card-header">
         <div>
-            <h2>Bộ lọc booking</h2>
-            <p>HTML preview, chưa xử lý submit.</p>
+            <h2>Bộ lọc đặt phòng</h2>
+            <p>Tìm kiếm và lọc danh sách đặt phòng theo các tiêu chí trạng thái.</p>
         </div>
-        <button class="btn-preview primary">Xuất báo cáo</button>
     </div>
-    <div class="filter-bar">
-        <div class="form-preview">Mã booking, tên khách...</div>
-        <div class="form-preview">Trạng thái: Tất cả</div>
-        <div class="form-preview">Khách sạn</div>
-        <div class="form-preview">Ngày nhận phòng</div>
-        <button class="btn-preview primary">Lọc</button>
-    </div>
+    <form id="formSearch" method="get" action="~/Bookings/Search" data-target="searchResult" onsubmit="paginationSearch(event, this, 1)" class="filter-bar">
+        <input type="hidden" name="pageSize" value="5" />
+        <select class="form-select" name="status" style="max-width:240px">
+            <option value="">Trạng thái: Tất cả</option>
+            @foreach (var status in statuses)
+            {
+                <option value="@status" selected="@(currentStatus == status)">@FormatStatus(status)</option>
+            }
+        </select>
+        <input type="text" name="searchValue" class="form-control" placeholder="Mã đặt phòng, tên khách hàng, khách sạn..." style="max-width:300px" />
+        <button class="btn-preview primary" type="submit"><i class="bi bi-search me-1"></i> Tìm kiếm</button>
+        @if (!string.IsNullOrEmpty(currentStatus))
+        {
+            <a class="btn-preview" asp-action="Index"><i class="bi bi-x-circle me-1"></i> Xóa bộ lọc</a>
+        }
+    </form>
 </section>
 
-<section class="admin-card">
-    <div class="admin-card-header">
-        <div>
-            <h2>Danh sách booking</h2>
-            <p>Tập trung lifecycle: Pending → Confirmed → CheckedIn → CheckedOut.</p>
-        </div>
-        <span class="badge-soft badge-confirmed">85 booking</span>
-    </div>
+<div id="searchResult"></div>
 
-    <div class="table-wrap">
-        <table class="admin-table">
-            <thead>
-                <tr>
-                    <th>Mã booking</th>
-                    <th>Khách hàng</th>
-                    <th>Khách sạn / phòng</th>
-                    <th>Ngày ở</th>
-                    <th>Khách</th>
-                    <th>Tổng tiền</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>BK-2026-0018</strong><span class="entity-subtitle">Tạo 26/05/2026 09:18</span></td>
-                    <td><span class="entity-title">Nguyễn Minh Anh</span><span class="entity-subtitle">minhanh@email.com</span></td>
-                    <td><span class="entity-title">Prestige Sài Gòn</span><span class="entity-subtitle">Deluxe King · P.1204</span></td>
-                    <td>10/06/2026<br />12/06/2026</td>
-                    <td>2 người</td>
-                    <td><strong>2.400.000₫</strong></td>
-                    <td><span class="badge-soft badge-pending">Pending</span></td>
-                    <td>
-                        <div class="action-row">
-                            <button class="btn-preview">Chi tiết</button>
-                            <button class="btn-preview success">Xác nhận</button>
-                            <button class="btn-preview danger">Hủy</button>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td><strong>BK-2026-0017</strong><span class="entity-subtitle">Tạo 25/05/2026 18:42</span></td>
-                    <td><span class="entity-title">Trần Quốc Huy</span><span class="entity-subtitle">0938 222 111</span></td>
-                    <td><span class="entity-title">Hue Riverside Hotel</span><span class="entity-subtitle">Superior River · P.502</span></td>
-                    <td>08/06/2026<br />09/06/2026</td>
-                    <td>1 người</td>
-                    <td><strong>1.850.000₫</strong></td>
-                    <td><span class="badge-soft badge-confirmed">Confirmed</span></td>
-                    <td>
-                        <div class="action-row">
-                            <button class="btn-preview">Chi tiết</button>
-                            <button class="btn-preview warning">Check-in</button>
-                            <button class="btn-preview danger">Hủy</button>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td><strong>BK-2026-0015</strong><span class="entity-subtitle">Tạo 24/05/2026 13:05</span></td>
-                    <td><span class="entity-title">Phạm Gia Bảo</span><span class="entity-subtitle">giabao@email.com</span></td>
-                    <td><span class="entity-title">Đà Nẵng Ocean View</span><span class="entity-subtitle">Family Suite · P.808</span></td>
-                    <td>24/05/2026<br />27/05/2026</td>
-                    <td>4 người</td>
-                    <td><strong>5.200.000₫</strong></td>
-                    <td><span class="badge-soft badge-checkedin">CheckedIn</span></td>
-                    <td>
-                        <div class="action-row">
-                            <button class="btn-preview">Chi tiết</button>
-                            <button class="btn-preview primary">Check-out</button>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td><strong>BK-2026-0013</strong><span class="entity-subtitle">Tạo 21/05/2026 08:20</span></td>
-                    <td><span class="entity-title">Lê Thanh Mai</span><span class="entity-subtitle">maile@email.com</span></td>
-                    <td><span class="entity-title">Hà Nội Boutique</span><span class="entity-subtitle">Standard Queen · P.306</span></td>
-                    <td>22/05/2026<br />23/05/2026</td>
-                    <td>2 người</td>
-                    <td><strong>1.250.000₫</strong></td>
-                    <td><span class="badge-soft badge-completed">CheckedOut</span></td>
-                    <td>
-                        <div class="action-row">
-                            <button class="btn-preview">Chi tiết</button>
-                            <button class="btn-preview">Hóa đơn</button>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td><strong>BK-2026-0011</strong><span class="entity-subtitle">Tạo 20/05/2026 11:34</span></td>
-                    <td><span class="entity-title">Vũ Khánh Linh</span><span class="entity-subtitle">linhvu@email.com</span></td>
-                    <td><span class="entity-title">Nha Trang Bay Resort</span><span class="entity-subtitle">Ocean Suite</span></td>
-                    <td>01/06/2026<br />03/06/2026</td>
-                    <td>2 người</td>
-                    <td><strong>4.800.000₫</strong></td>
-                    <td><span class="badge-soft badge-cancelled">Cancelled</span></td>
-                    <td><button class="btn-preview">Chi tiết</button></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</section>
+<!-- Modal chi tiết đặt phòng -->
+<div class="modal fade" id="bookingDetailModal" tabindex="-1" aria-labelledby="bookingDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:12px; border:none; box-shadow:0 10px 30px rgba(0,0,0,0.15);">
+            <div class="modal-header" style="background:#f8f9fa; border-bottom:1px solid #eee; border-top-left-radius:12px; border-top-right-radius:12px;">
+                <h5 class="modal-title fw-bold text-dark" id="bookingDetailModalLabel">Chi tiết đặt phòng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="padding:1.5rem; text-align:left;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small">Mã đặt phòng:</span>
+                    <strong class="text-primary fs-5" id="modal-code"></strong>
+                </div>
+                <hr style="margin: 0.5rem 0 1rem 0; border-color:#eee;" />
+                <div class="row g-3">
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Khách hàng:</span>
+                        <strong class="text-dark" id="modal-customer"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Khách sạn:</span>
+                        <strong class="text-dark" id="modal-hotel"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Loại phòng:</span>
+                        <strong class="text-dark" id="modal-roomtype"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Số phòng:</span>
+                        <strong class="text-dark" id="modal-room"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Ngày nhận phòng:</span>
+                        <strong class="text-dark" id="modal-checkin"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Ngày trả phòng:</span>
+                        <strong class="text-dark" id="modal-checkout"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Trạng thái:</span>
+                        <span class="badge-soft" id="modal-status"></span>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Ngày tạo:</span>
+                        <span class="text-dark small" id="modal-created"></span>
+                    </div>
+                    <div class="col-12 text-end mt-2">
+                        <span class="text-muted d-block small">Tổng tiền:</span>
+                        <strong class="text-danger fs-5" id="modal-total"></strong>
+                    </div>
+                </div>
 
-<section class="admin-card">
-    <div class="admin-card-header">
-        <div>
-            <h2>Chi tiết booking mẫu</h2>
-            <p>Khu vực này mô phỏng panel chi tiết khi admin bấm vào một booking.</p>
+                <hr style="margin: 1.5rem 0 1rem 0; border-color:#eee;" />
+                <div class="booking-action-section">
+                    <span class="text-muted d-block small mb-2 fw-bold">Thao tác nghiệp vụ:</span>
+                    
+                    <!-- Form Xác nhận -->
+                    <form id="form-confirm" asp-action="Confirm" method="post" class="m-0 mb-2 action-form-item d-none">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" class="booking-id-input" />
+                        <button class="btn-preview success w-100" type="submit"><i class="bi bi-check-circle me-1"></i> Xác nhận đặt phòng</button>
+                    </form>
+
+                    <!-- Form Nhận phòng -->
+                    <form id="form-checkin" asp-action="CheckIn" method="post" class="m-0 mb-2 action-form-item d-none">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" class="booking-id-input" />
+                        <button class="btn-preview warning w-100" type="submit"><i class="bi bi-key me-1"></i> Nhận phòng (Check-in)</button>
+                    </form>
+
+                    <!-- Form Trả phòng -->
+                    <form id="form-checkout" asp-action="CheckOut" method="post" class="m-0 mb-2 action-form-item d-none">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" class="booking-id-input" />
+                        <button class="btn-preview primary w-100" type="submit"><i class="bi bi-box-arrow-right me-1"></i> Trả phòng (Check-out)</button>
+                    </form>
+
+                    <!-- Form Hủy -->
+                    <form id="form-cancel" asp-action="Cancel" method="post" class="m-0 action-form-item d-none" onsubmit="return confirmCancelBooking(this);">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" class="booking-id-input" />
+                        <input type="hidden" name="reason" />
+                        <button class="btn-preview danger w-100" type="submit"><i class="bi bi-x-circle me-1"></i> Hủy đặt phòng</button>
+                    </form>
+
+                    <!-- Không khả dụng -->
+                    <div id="no-actions-msg" class="action-form-item d-none text-muted small italic text-center py-2">
+                        Không có thao tác nào khả dụng cho trạng thái này.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="border-top:1px solid #eee; background:#f8f9fa; border-bottom-left-radius:12px; border-bottom-right-radius:12px;">
+                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Đóng</button>
+            </div>
         </div>
-        <span class="badge-soft badge-pending">BK-2026-0018</span>
     </div>
-    <div class="row g-3">
-        <div class="col-lg-4">
-            <div class="metric-box"><span>Khách hàng</span><strong class="d-block">Nguyễn Minh Anh</strong></div>
-        </div>
-        <div class="col-lg-4">
-            <div class="metric-box"><span>Phòng</span><strong class="d-block">Deluxe King · P.1204</strong></div>
-        </div>
-        <div class="col-lg-4">
-            <div class="metric-box"><span>Ghi chú</span><strong class="d-block">Yêu cầu phòng yên tĩnh</strong></div>
-        </div>
-    </div>
-</section>
+</div>
+
+@functions {
+    private static string FormatStatus(string status) => status switch
+    {
+        "Pending" => "Chờ xác nhận",
+        "Confirmed" => "Đã xác nhận",
+        "CheckedIn" => "Đã nhận phòng (Check-in)",
+        "CheckedOut" => "Đã trả phòng (Check-out)",
+        "Cancelled" => "Đã hủy",
+        _ => status
+    };
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Load trang dau tien bang AJAX
+            paginationSearch(null, document.getElementById("formSearch"), 1);
+
+            var detailModal = document.getElementById('bookingDetailModal');
+            if (detailModal) {
+                detailModal.addEventListener('show.bs.modal', function (event) {
+                    var button = event.relatedTarget;
+                    
+                    var id = button.getAttribute('data-id');
+                    var code = button.getAttribute('data-code');
+                    var customer = button.getAttribute('data-customer');
+                    var hotel = button.getAttribute('data-hotel');
+                    var roomtype = button.getAttribute('data-roomtype');
+                    var room = button.getAttribute('data-room');
+                    var checkin = button.getAttribute('data-checkin');
+                    var checkout = button.getAttribute('data-checkout');
+                    var total = button.getAttribute('data-total');
+                    var status = button.getAttribute('data-status');
+                    var statusText = button.getAttribute('data-status-text');
+                    var created = button.getAttribute('data-created');
+
+                    document.getElementById('modal-code').textContent = code;
+                    document.getElementById('modal-customer').textContent = customer;
+                    document.getElementById('modal-hotel').textContent = hotel;
+                    document.getElementById('modal-roomtype').textContent = roomtype;
+                    document.getElementById('modal-room').textContent = room;
+                    document.getElementById('modal-checkin').textContent = checkin;
+                    document.getElementById('modal-checkout').textContent = checkout;
+                    document.getElementById('modal-total').textContent = total;
+                    document.getElementById('modal-created').textContent = created;
+
+                    // Set status badge class
+                    var badge = document.getElementById('modal-status');
+                    badge.textContent = statusText;
+                    badge.className = 'badge-soft'; // Reset
+                    if (status === 'Pending') badge.classList.add('badge-pending');
+                    else if (status === 'Confirmed') badge.classList.add('badge-confirmed');
+                    else if (status === 'CheckedIn') badge.classList.add('badge-checkedin');
+                    else if (status === 'CheckedOut') badge.classList.add('badge-completed');
+                    else if (status === 'Cancelled') badge.classList.add('badge-cancelled');
+                    else badge.classList.add('badge-confirmed');
+
+                    // Reset and show specific forms based on status
+                    $('.action-form-item').addClass('d-none');
+                    $('.booking-id-input').val(id);
+
+                    if (status === 'Pending') {
+                        $('#form-confirm').removeClass('d-none');
+                        $('#form-cancel').removeClass('d-none');
+                    } else if (status === 'Confirmed') {
+                        $('#form-checkin').removeClass('d-none');
+                        $('#form-cancel').removeClass('d-none');
+                    } else if (status === 'CheckedIn') {
+                        $('#form-checkout').removeClass('d-none');
+                    } else {
+                        $('#no-actions-msg').removeClass('d-none');
+                    }
+                });
+            }
+        });
+
+        function confirmCancelBooking(form) {
+            var reason = prompt("Vui lòng nhập lý do hủy đặt phòng:", "Khách hàng yêu cầu hủy");
+            if (reason === null) return false;
+            if (reason.trim() === "") {
+                alert("Lý do hủy không được để trống!");
+                return false;
+            }
+            $(form).find('input[name="reason"]').val(reason);
+            return true;
+        }
+    </script>
+}

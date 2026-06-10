@@ -97,6 +97,10 @@ public class HotelSearchRequest
     public string? City { get; set; }
     public string? Keyword { get; set; }
     public byte? MinRating { get; set; }
+    public string? District { get; set; }
+    public decimal? MinPrice { get; set; }
+    public decimal? MaxPrice { get; set; }
+    public int[]? AmenityIds { get; set; }
     public DateTime? CheckIn { get; set; }
     public DateTime? CheckOut { get; set; }
     public int Page { get; set; } = 1;

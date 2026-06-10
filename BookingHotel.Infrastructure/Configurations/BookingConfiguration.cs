@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using BookingHotel.Domain.Entities;
 
@@ -38,12 +38,15 @@ public class HotelConfiguration : IEntityTypeConfiguration<Hotel>
         builder.Property(h => h.Email).HasMaxLength(256);
         builder.Property(h => h.Website).HasMaxLength(200);
         builder.Property(h => h.Status).HasMaxLength(50).HasDefaultValue("Pending");
+        builder.Ignore(h => h.CreatedBy);
+        builder.Ignore(h => h.UpdatedBy);
 
         // Decimal properties with precision
         builder.Property(h => h.Latitude).HasColumnType("decimal(10,7)");
         builder.Property(h => h.Longitude).HasColumnType("decimal(10,7)");
 
         builder.HasOne(h => h.Manager).WithMany(u => u.ManagedHotels).HasForeignKey(h => h.ManagerId);
+        builder.HasMany(h => h.Images).WithOne().HasForeignKey(i => i.EntityId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -59,6 +62,8 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.Property(b => b.SpecialRequests).HasMaxLength(1000);
         builder.Property(b => b.CancellationReason).HasMaxLength(500);
         builder.Property(b => b.Status).HasMaxLength(50).HasDefaultValue("Pending");
+        builder.Ignore(b => b.CreatedBy);
+        builder.Ignore(b => b.UpdatedBy);
 
         // Decimal properties with precision
         builder.Property(b => b.SubTotal).HasColumnType("decimal(18,2)");

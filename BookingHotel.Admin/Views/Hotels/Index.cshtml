@@ -1,27 +1,134 @@
+@model AdminHotelsViewModel
 @{
     ViewData["Title"] = "Khách sạn";
-    ViewData["Subtitle"] = "Trang sơ bộ cho danh mục khách sạn";
+    ViewData["Subtitle"] = "Duyệt khách sạn mới và theo dõi danh mục hiện có";
+}
+
+@section PageToolBar {
+    <a asp-action="Create" class="btn-preview primary">
+        <i class="bi bi-plus-circle me-1"></i> Bổ sung
+    </a>
+}
+
+@if (TempData["AdminMessage"] is string message)
+{
+    <div class="admin-card mb-3"><strong>@message</strong></div>
 }
 
 <section class="stat-grid">
-    <article class="stat-card"><span>Tổng khách sạn</span><strong>86</strong><small>Mock data</small></article>
-    <article class="stat-card"><span>Đang hoạt động</span><strong>72</strong><small>Public</small></article>
-    <article class="stat-card"><span>Chờ duyệt</span><strong>9</strong><small>Pending</small></article>
-    <article class="stat-card"><span>Tạm ẩn</span><strong>5</strong><small>Inactive</small></article>
+    <article class="stat-card"><span>Tổng khách sạn</span><strong>@Model.Hotels.Count</strong><small>Tổng số cơ sở</small></article>
+    <article class="stat-card"><span>Đang hoạt động</span><strong>@Model.Hotels.Count(x => x.Status == "Approved")</strong><small>Approved</small></article>
+    <article class="stat-card"><span>Chờ duyệt</span><strong>@Model.PendingHotels.Count</strong><small>Pending</small></article>
+    <article class="stat-card"><span>Rating cao</span><strong>@Model.Hotels.Count(x => x.StarRating >= 4)</strong><small>4-5 sao</small></article>
 </section>
 
 <section class="admin-card">
     <div class="admin-card-header">
-        <div><h2>Khách sạn mẫu</h2><p>Chỉ làm sơ, chưa đi sâu quản trị phòng/tiện nghi.</p></div>
+        <div><h2>Khách sạn chờ duyệt</h2><p>Phê duyệt hoặc từ chối các cơ sở lưu trú mới đăng ký.</p></div>
     </div>
     <div class="table-wrap">
         <table class="admin-table">
             <thead><tr><th>Khách sạn</th><th>Thành phố</th><th>Quản lý</th><th>Rating</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
             <tbody>
-                <tr><td><strong>Prestige Sài Gòn</strong></td><td>TP. Hồ Chí Minh</td><td>Lê Quang Dũng</td><td>4.7</td><td><span class="badge-soft badge-completed">Active</span></td><td><button class="btn-preview">Chi tiết</button></td></tr>
-                <tr><td><strong>Hue Riverside Hotel</strong></td><td>Huế</td><td>Ngô Minh Phúc</td><td>4.4</td><td><span class="badge-soft badge-completed">Active</span></td><td><button class="btn-preview">Chi tiết</button></td></tr>
-                <tr><td><strong>Đà Nẵng Ocean View</strong></td><td>Đà Nẵng</td><td>Trần Hải Nam</td><td>4.8</td><td><span class="badge-soft badge-pending">Pending</span></td><td><button class="btn-preview success">Duyệt</button></td></tr>
+                @if (Model.PendingHotels.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-muted">Không có khách sạn chờ duyệt.</td></tr>
+                }
+                @foreach (var hotel in Model.PendingHotels)
+                {
+                    <tr>
+                        <td><strong>@hotel.HotelName</strong><span class="entity-subtitle">@hotel.Address</span></td>
+                        <td>@hotel.City</td>
+                        <td>@(hotel.ManagerName ?? "N/A")</td>
+                        <td>@hotel.StarRating sao</td>
+                        <td><span class="badge-soft badge-pending">@FormatStatus(hotel.Status)</span></td>
+                        <td>
+                            <div class="action-row">
+                                <form asp-action="Approve" method="post" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@hotel.Id" />
+                                    <button class="btn-preview success" type="submit"><i class="bi bi-check-circle me-1"></i> Duyệt</button>
+                                </form>
+                                 <form asp-action="Reject" method="post" class="m-0" onsubmit="return confirmReject(this);">
+                                     @Html.AntiForgeryToken()
+                                     <input type="hidden" name="id" value="@hotel.Id" />
+                                     <input type="hidden" name="reason" />
+                                     <button class="btn-preview danger" type="submit"><i class="bi bi-x-circle me-1"></i> Từ chối</button>
+                                 </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
             </tbody>
         </table>
     </div>
 </section>
+
+<section class="admin-card">
+    <div class="admin-card-header">
+        <div><h2>Danh mục khách sạn</h2><p>Danh sách toàn bộ các khách sạn trên hệ thống.</p></div>
+    </div>
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Khách sạn</th><th>Thành phố</th><th>Giá từ</th><th>Rating</th><th>Trạng thái</th><th class="text-center" style="width:340px;">Thao tác</th></tr></thead>
+            <tbody>
+                @if (Model.Hotels.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-muted">Không có dữ liệu hoặc API chưa chạy.</td></tr>
+                }
+                @foreach (var hotel in Model.Hotels)
+                {
+                    <tr>
+                        <td><strong>@hotel.HotelName</strong><span class="entity-subtitle">@hotel.Address</span></td>
+                        <td>@hotel.City</td>
+                        <td>@(hotel.MinPrice?.ToString("N0") ?? "N/A")₫</td>
+                        <td>@hotel.StarRating sao</td>
+                        <td><span class="badge-soft @(hotel.Status == "Approved" ? "badge-completed" : "badge-pending")">@FormatStatus(hotel.Status)</span></td>
+                        <td class="text-center">
+                            <div class="action-row justify-content-center">
+                                <a class="btn-preview" asp-action="Detail" asp-route-id="@hotel.Id" title="Chi tiết">
+                                    <i class="bi bi-eye me-1"></i> Chi tiết
+                                </a>
+                                <a class="btn-preview primary" asp-action="Edit" asp-route-id="@hotel.Id" title="Sửa">
+                                    <i class="bi bi-pencil me-1"></i> Sửa
+                                </a>
+                                <form asp-action="Delete" method="post" class="d-inline m-0" onsubmit="return confirm('Bạn có chắc chắn muốn xóa khách sạn này không?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@hotel.Id" />
+                                    <button class="btn-preview danger" type="submit" title="Xóa">
+                                        <i class="bi bi-trash me-1"></i> Xóa
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@functions {
+    private static string FormatStatus(string status) => status switch
+    {
+        "Approved" => "Đã duyệt",
+        "Pending" => "Chờ duyệt",
+        "Rejected" => "Bị từ chối",
+        _ => status
+    };
+}
+
+@section Scripts {
+    <script>
+        function confirmReject(form) {
+            var reason = prompt("Vui lòng nhập lý do từ chối khách sạn này:", "Thông tin khách sạn chưa đạt yêu cầu");
+            if (reason === null) return false;
+            if (reason.trim() === "") {
+                alert("Lý do từ chối không được để trống!");
+                return false;
+            }
+            $(form).find('input[name="reason"]').val(reason);
+            return true;
+        }
+    </script>
+}

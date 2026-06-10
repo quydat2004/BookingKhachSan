@@ -1,0 +1,36 @@
+@model AdminLoginRequest
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập Admin - BookingKS</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <main class="admin-content" style="min-height:100vh;display:grid;place-items:center;background:#f4f7fb;">
+        <form asp-action="Login" method="post" class="admin-card" style="width:min(440px, 92vw);">
+            @Html.AntiForgeryToken()
+            <div class="admin-card-header">
+                <div>
+                    <h1>BookingKS Admin</h1>
+                    <p>Đăng nhập để quản trị booking và duyệt khách sạn.</p>
+                </div>
+            </div>
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <label class="form-label fw-bold">Email</label>
+            <input asp-for="Email" class="form-control mb-3" />
+            <label class="form-label fw-bold">Mật khẩu</label>
+            <input asp-for="Password" type="password" class="form-control mb-3" value="Password123!" />
+            <button class="btn-preview primary w-100" type="submit">Đăng nhập</button>
+            <p class="entity-subtitle mt-3 mb-0">Tài khoản seed: admin@booking.com / Password123!</p>
+        </form>
+    </main>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

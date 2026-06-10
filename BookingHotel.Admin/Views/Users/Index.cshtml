@@ -1,27 +1,87 @@
+@model AdminUsersViewModel
 @{
     ViewData["Title"] = "Người dùng";
-    ViewData["Subtitle"] = "Trang sơ bộ, chưa tập trung trong giai đoạn này";
+    ViewData["Subtitle"] = "Quản lý tài khoản, vai trò và trạng thái hoạt động";
+    var roles = new[] { "Admin", "HotelManager", "Receptionist", "Customer" };
+}
+
+@if (TempData["AdminMessage"] is string message)
+{
+    <div class="admin-card mb-3"><strong>@message</strong></div>
 }
 
 <section class="stat-grid">
-    <article class="stat-card"><span>Tổng người dùng</span><strong>1.284</strong><small>Mock data</small></article>
-    <article class="stat-card"><span>Khách hàng</span><strong>1.102</strong><small>Customer</small></article>
-    <article class="stat-card"><span>Quản lý khách sạn</span><strong>164</strong><small>Manager</small></article>
-    <article class="stat-card"><span>Admin</span><strong>18</strong><small>System</small></article>
+    <article class="stat-card"><span>Tổng người dùng</span><strong>@Model.Users.Count</strong><small>Tổng số tài khoản</small></article>
+    <article class="stat-card"><span>Khách hàng</span><strong>@Model.Users.Count(x => x.Role == "Customer")</strong><small>Khách hàng</small></article>
+    <article class="stat-card"><span>Quản lý khách sạn</span><strong>@Model.Users.Count(x => x.Role == "HotelManager")</strong><small>Quản lý</small></article>
+    <article class="stat-card"><span>Tài khoản khóa</span><strong>@Model.Users.Count(x => !x.IsActive)</strong><small>Đã khóa</small></article>
 </section>
 
 <section class="admin-card">
     <div class="admin-card-header">
-        <div><h2>Danh sách người dùng mẫu</h2><p>Chỉ dựng sơ để hoàn thiện navigation.</p></div>
+        <div><h2>Bộ lọc người dùng</h2><p>Tìm kiếm và lọc tài khoản người dùng.</p></div>
+        <a class="btn-preview primary" asp-action="Index"><i class="bi bi-grid me-1"></i> Tất cả</a>
+    </div>
+    <form method="get" class="filter-bar">
+        <input class="form-control" name="keyword" value="@Model.Keyword" placeholder="Tên hoặc email" style="max-width:260px" />
+        <select class="form-select" name="role" style="max-width:220px">
+            <option value="">Vai trò: Tất cả</option>
+            @foreach (var role in roles)
+            {
+                <option value="@role" selected="@(Model.Role == role)">@FormatRole(role)</option>
+            }
+        </select>
+        <select class="form-select" name="isActive" style="max-width:220px">
+            <option value="">Trạng thái: Tất cả</option>
+            <option value="true" selected="@(Model.IsActive == true)">Đang hoạt động</option>
+            <option value="false" selected="@(Model.IsActive == false)">Đã khóa</option>
+        </select>
+        <button class="btn-preview primary" type="submit"><i class="bi bi-filter me-1"></i> Lọc</button>
+    </form>
+</section>
+
+<section class="admin-card">
+    <div class="admin-card-header">
+        <div><h2>Danh sách người dùng</h2><p>Danh sách toàn bộ tài khoản người dùng trên hệ thống.</p></div>
     </div>
     <div class="table-wrap">
         <table class="admin-table">
-            <thead><tr><th>Người dùng</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <thead><tr><th>Người dùng</th><th>Email</th><th>Điện thoại</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
             <tbody>
-                <tr><td><strong>Nguyễn Minh Anh</strong></td><td>minhanh@email.com</td><td>Customer</td><td><span class="badge-soft badge-completed">Active</span></td><td><button class="btn-preview">Chi tiết</button></td></tr>
-                <tr><td><strong>Lê Quang Dũng</strong></td><td>dung.manager@email.com</td><td>HotelManager</td><td><span class="badge-soft badge-completed">Active</span></td><td><button class="btn-preview">Chi tiết</button></td></tr>
-                <tr><td><strong>Admin BookingKS</strong></td><td>admin@bookingks.local</td><td>Admin</td><td><span class="badge-soft badge-confirmed">System</span></td><td><button class="btn-preview">Quyền</button></td></tr>
+                @if (Model.Users.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-muted">Không có dữ liệu người dùng.</td></tr>
+                }
+                @foreach (var user in Model.Users)
+                {
+                    <tr>
+                        <td><strong>@user.FullName</strong></td>
+                        <td>@user.Email</td>
+                        <td>@(user.Phone ?? "N/A")</td>
+                        <td>@FormatRole(user.Role)</td>
+                        <td><span class="badge-soft @(user.IsActive ? "badge-completed" : "badge-cancelled")">@(user.IsActive ? "Đang hoạt động" : "Đã khóa")</span></td>
+                        <td>
+                            <form asp-action="SetStatus" method="post" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@user.Id" />
+                                <input type="hidden" name="isActive" value="@(!user.IsActive)" />
+                                <button class="btn-preview @(user.IsActive ? "danger" : "success")" type="submit">@Html.Raw(user.IsActive ? "<i class='bi bi-lock me-1'></i> Khóa" : "<i class='bi bi-unlock me-1'></i> Mở")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
             </tbody>
         </table>
     </div>
 </section>
+
+@functions {
+    private static string FormatRole(string role) => role switch
+    {
+        "Admin" => "Quản trị viên",
+        "HotelManager" => "Chủ khách sạn",
+        "Receptionist" => "Lễ tân",
+        "Customer" => "Khách hàng",
+        _ => role
+    };
+}

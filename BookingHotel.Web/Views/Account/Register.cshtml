@@ -1,4 +1,22 @@
+@model WebRegisterRequest
 @{
     ViewData["Title"] = "Đăng ký";
 }
-<section class="section"><div class="container"><div class="content-card p-5 mx-auto" style="max-width:620px"><h1 class="fw-bold text-center">Tạo tài khoản</h1><p class="text-muted text-center">Preview form đăng ký khách hàng.</p><div class="row g-3"><div class="col-md-6"><div class="form-preview">Họ tên</div></div><div class="col-md-6"><div class="form-preview">Số điện thoại</div></div><div class="col-12"><div class="form-preview">Email</div></div><div class="col-md-6"><div class="form-preview">Mật khẩu</div></div><div class="col-md-6"><div class="form-preview">Nhập lại mật khẩu</div></div></div><button class="btn btn-primary w-100 rounded-pill mt-3">Đăng ký</button></div></div></section>
+<section class="section">
+    <div class="container">
+        <form asp-action="Register" method="post" class="content-card p-5 mx-auto" style="max-width:620px">
+            @Html.AntiForgeryToken()
+            <h1 class="fw-bold text-center">Tạo tài khoản</h1>
+            <p class="text-muted text-center">Tạo tài khoản khách hàng để đặt phòng và theo dõi booking.</p>
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label fw-bold">Họ tên</label><input asp-for="FullName" class="form-control" /></div>
+                <div class="col-md-6"><label class="form-label fw-bold">Số điện thoại</label><input asp-for="Phone" class="form-control" /></div>
+                <div class="col-12"><label class="form-label fw-bold">Email</label><input asp-for="Email" class="form-control" /></div>
+                <div class="col-12"><label class="form-label fw-bold">Mật khẩu</label><input asp-for="Password" type="password" class="form-control" /></div>
+            </div>
+            <button class="btn btn-primary w-100 rounded-pill mt-3" type="submit">Đăng ký</button>
+            <div class="text-center mt-3"><a asp-controller="Account" asp-action="Login">Đã có tài khoản? Đăng nhập</a></div>
+        </form>
+    </div>
+</section>

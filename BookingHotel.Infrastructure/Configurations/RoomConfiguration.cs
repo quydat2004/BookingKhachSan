@@ -14,6 +14,9 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.Property(r => r.RoomNumber).HasMaxLength(10).IsRequired();
         builder.Property(r => r.Status).HasMaxLength(50).HasDefaultValue("Available");
         builder.Property(r => r.Notes).HasMaxLength(500);
+        builder.Ignore(r => r.CreatedBy);
+        builder.Ignore(r => r.UpdatedBy);
+        builder.Ignore(r => r.UpdatedAt);
 
         // Fix cascade paths - use NO ACTION for RoomType relationship
         builder.HasOne(r => r.Hotel).WithMany(h => h.Rooms).HasForeignKey(r => r.HotelId).OnDelete(DeleteBehavior.Cascade);

@@ -1,0 +1,63 @@
+@model IReadOnlyList<AdminRoomTypeListItem>
+@{
+    ViewData["Title"] = "Loại phòng";
+    ViewData["Subtitle"] = "Quản lý danh mục loại phòng, giá và sức chứa";
+}
+<section class="stat-grid">
+    <article class="stat-card"><span>Tổng loại phòng</span><strong>@Model.Count</strong><small>Loại phòng</small></article>
+    <article class="stat-card"><span>Đang hoạt động</span><strong>@Model.Count(x => x.IsActive)</strong><small>Hoạt động</small></article>
+    <article class="stat-card"><span>Giá thấp nhất</span><strong>@(Model.Count == 0 ? "0" : Model.Min(x => x.Price).ToString("N0"))₫</strong><small>Giá tối thiểu</small></article>
+    <article class="stat-card"><span>Tổng phòng</span><strong>@Model.Sum(x => x.RoomCount)</strong><small>Kho phòng</small></article>
+</section>
+<section class="admin-card">
+    <div class="admin-card-header">
+        <div>
+            <h2>Danh sách loại phòng</h2>
+            <p>Danh sách các loại phòng và thông tin cấu hình giá.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Khách sạn</th>
+                    <th>Loại phòng</th>
+                    <th>Sức chứa</th>
+                    <th>Giường</th>
+                    <th>Giá</th>
+                    <th>Cuối tuần</th>
+                    <th>Số phòng</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-muted">Không có dữ liệu.</td>
+                    </tr>
+                }
+                @foreach (var rt in Model)
+                {
+                    <tr>
+                        <td>@rt.HotelName</td>
+                        <td>
+                            <strong>@rt.TypeName</strong>
+                            <span class="entity-subtitle">@rt.Description</span>
+                        </td>
+                        <td>@rt.Capacity khách</td>
+                        <td>@rt.BedCount · @rt.BedType</td>
+                        <td>@rt.Price.ToString("N0")₫</td>
+                        <td>@(rt.WeekendPrice?.ToString("N0") ?? "N/A")₫</td>
+                        <td>@rt.RoomCount</td>
+                        <td>
+                            <span class="badge-soft @(rt.IsActive ? "badge-completed" : "badge-cancelled")">
+                                @(rt.IsActive ? "Hoạt động" : "Tạm ngưng")
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

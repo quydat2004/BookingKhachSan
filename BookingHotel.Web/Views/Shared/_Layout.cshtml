@@ -1,5 +1,7 @@
 @{
     var title = ViewData["Title"]?.ToString() ?? "Trang chủ";
+    var userName = Context.Session.GetString("UserName");
+    var isLoggedIn = !string.IsNullOrWhiteSpace(userName);
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -24,13 +26,41 @@
                 <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
                     <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Trang chủ</a></li>
                     <li class="nav-item"><a class="nav-link" asp-controller="Hotels" asp-action="Index">Khách sạn</a></li>
-                    <li class="nav-item"><a class="nav-link" asp-controller="Bookings" asp-action="My">Booking của tôi</a></li>
-                    <li class="nav-item"><a class="nav-link" asp-controller="Payments" asp-action="Process">Thanh toán</a></li>
-                    <li class="nav-item"><a class="nav-link" asp-controller="Reviews" asp-action="Create">Review</a></li>
-                    <li class="nav-item"><a class="nav-link" asp-controller="Manager" asp-action="Index">Manager</a></li>
                     <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Contact">Liên hệ</a></li>
-                    <li class="nav-item ms-lg-2"><a class="btn btn-outline-primary rounded-pill px-3" asp-controller="Account" asp-action="Login">Đăng nhập</a></li>
-                    <li class="nav-item"><a class="btn btn-primary rounded-pill px-3" asp-controller="Account" asp-action="Register">Đăng ký</a></li>
+                    @if (isLoggedIn)
+                    {
+                        <li class="nav-item dropdown ms-lg-2">
+                            <a class="nav-link dropdown-toggle fw-bold d-inline-flex align-items-center gap-1" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                @userName
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-center gap-2" asp-controller="Bookings" asp-action="My">
+                                        Booking của tôi
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item d-flex align-items-center gap-2" asp-controller="Reviews" asp-action="Create">
+                                        Gửi đánh giá
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button class="dropdown-item text-danger d-flex align-items-center gap-2 w-100 border-0 bg-transparent" type="submit">
+                                            Đăng xuất
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item ms-lg-2"><a class="btn btn-outline-primary rounded-pill px-4" asp-controller="Account" asp-action="Login">Đăng nhập</a></li>
+                        <li class="nav-item"><a class="btn btn-primary rounded-pill px-4" asp-controller="Account" asp-action="Register">Đăng ký</a></li>
+                    }
                 </ul>
             </div>
         </div>
@@ -56,7 +86,6 @@
                 <div class="col-lg-3 col-md-4">
                     <h5>Khách hàng</h5>
                     <a asp-controller="Bookings" asp-action="My">Booking của tôi</a>
-                    <a asp-controller="Payments" asp-action="Process">Thanh toán</a>
                     <a asp-controller="Reviews" asp-action="Create">Gửi đánh giá</a>
                 </div>
                 <div class="col-lg-3 col-md-4">
@@ -66,7 +95,7 @@
                     <p class="mb-0 text-white-50">Địa chỉ: Huế, Việt Nam</p>
                 </div>
             </div>
-            <div class="footer-bottom">© 2026 BookingKS. HTML preview, chưa ráp API.</div>
+            <div class="footer-bottom">© 2026 BookingKS. Kết nối API cho auth và khách sạn.</div>
         </div>
     </footer>
 

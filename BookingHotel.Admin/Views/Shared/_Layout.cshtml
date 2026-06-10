@@ -1,6 +1,9 @@
 @{
     var pageTitle = ViewData["Title"]?.ToString() ?? "Tổng quan";
     var pageSubtitle = ViewData["Subtitle"]?.ToString();
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var adminName = Context.Session.GetString("AdminName") ?? "Admin";
+    string Active(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -8,51 +11,62 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@pageTitle - BookingKS Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
     <div class="admin-shell">
-        <aside class="admin-sidebar">
+        <aside class="admin-sidebar" id="adminSidebar">
             <a class="admin-brand" asp-controller="Home" asp-action="Index">
                 <span class="admin-brand-mark">BK</span>
                 <span>
                     <strong>BookingKS</strong>
-                    <small>Admin Panel</small>
+                    <small>Bảng điều hành</small>
                 </span>
             </a>
 
-            <nav class="admin-nav">
-                <p class="admin-nav-title">Trọng tâm</p>
-                <a asp-controller="Home" asp-action="Index">Tổng quan</a>
-                <a asp-controller="Bookings" asp-action="Index">Booking</a>
-                <a asp-controller="Payments" asp-action="Index">Thanh toán</a>
-                <a asp-controller="Reviews" asp-action="Index">Review đánh giá</a>
+            <nav class="admin-nav" aria-label="Admin navigation">
+                <p class="admin-nav-title">Vận hành</p>
+                <a class="@Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-grid-fill me-2"></i> Tổng quan</a>
+                <a class="@Active("Bookings")" asp-controller="Bookings" asp-action="Index"><i class="bi bi-calendar-check me-2"></i> Quản lý đặt phòng</a>
+                <a class="@Active("Payments")" asp-controller="Payments" asp-action="Index"><i class="bi bi-credit-card me-2"></i> Quản lý thanh toán</a>
+                <a class="@Active("Reviews")" asp-controller="Reviews" asp-action="Index"><i class="bi bi-star me-2"></i> Kiểm duyệt đánh giá</a>
 
-                <p class="admin-nav-title">Quản lý sơ bộ</p>
-                <a asp-controller="Hotels" asp-action="Index">Khách sạn</a>
-                <a asp-controller="Users" asp-action="Index">Người dùng</a>
-                <a asp-controller="Settings" asp-action="Index">Cấu hình</a>
+                <p class="admin-nav-title">Danh mục</p>
+                <a class="@Active("Hotels")" asp-controller="Hotels" asp-action="Index"><i class="bi bi-building me-2"></i> Khách sạn</a>
+                <a class="@Active("RoomTypes")" asp-controller="RoomTypes" asp-action="Index"><i class="bi bi-door-closed me-2"></i> Loại phòng</a>
+                <a class="@Active("Rooms")" asp-controller="Rooms" asp-action="Index"><i class="bi bi-key me-2"></i> Phòng / Kho phòng</a>
+                <a class="@Active("Amenities")" asp-controller="Amenities" asp-action="Index"><i class="bi bi-patch-plus me-2"></i> Tiện nghi</a>
+                <a class="@Active("Vouchers")" asp-controller="Vouchers" asp-action="Index"><i class="bi bi-tag me-2"></i> Mã giảm giá</a>
+
+                <p class="admin-nav-title">Quản trị</p>
+                <a class="@Active("Notifications")" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell me-2"></i> Thông báo / Email</a>
+                <a class="@Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-people me-2"></i> Người dùng & vai trò</a>
+                <a class="@Active("Settings")" asp-controller="Settings" asp-action="Index"><i class="bi bi-gear me-2"></i> Cấu hình</a>
             </nav>
 
             <div class="admin-sidebar-footer">
-                <span>Preview HTML</span>
-                <strong>Chưa ráp API</strong>
+                <span>Trạng thái kết nối</span>
+                <strong>Hệ thống hoạt động tốt</strong>
             </div>
         </aside>
 
         <div class="admin-main">
             <header class="admin-topbar">
-                <div>
+                <div class="topbar-title">
                     <h1>@pageTitle</h1>
-                    @if (!string.IsNullOrWhiteSpace(pageSubtitle))
-                    {
-                        <p>@pageSubtitle</p>
-                    }
                 </div>
                 <div class="admin-topbar-actions">
-                    <div class="admin-search">Tìm kiếm nhanh...</div>
-                    <div class="admin-user">Admin</div>
+                    @await RenderSectionAsync("PageToolBar", required: false)
+                    <div class="admin-user"><span>@adminName[..1]</span> @adminName</div>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <button class="btn-preview danger" type="submit"><i class="bi bi-box-arrow-left me-1"></i> Đăng xuất</button>
+                    </form>
                 </div>
             </header>
 

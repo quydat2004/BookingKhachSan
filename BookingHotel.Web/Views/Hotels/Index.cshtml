@@ -1,3 +1,4 @@
+@model WebHotelsIndexViewModel
 @{
     ViewData["Title"] = "Khách sạn";
 }
@@ -12,70 +13,50 @@
 
 <div class="container">
     <section class="card-soft filter-card">
-        <div class="row g-3">
-            <div class="col-lg-3 col-md-6"><div class="form-preview">Điểm đến: Đà Nẵng</div></div>
-            <div class="col-lg-2 col-md-6"><div class="form-preview">Nhận phòng</div></div>
-            <div class="col-lg-2 col-md-6"><div class="form-preview">Trả phòng</div></div>
-            <div class="col-lg-2 col-md-6"><div class="form-preview">2 khách</div></div>
-            <div class="col-lg-2 col-md-6"><div class="form-preview">4-5 sao</div></div>
-            <div class="col-lg-1 col-md-6"><button class="btn btn-primary w-100 h-100 rounded-4">Lọc</button></div>
-        </div>
+        <form method="get" class="row g-3">
+            <div class="col-lg-3 col-md-6"><input class="form-control form-control-lg" name="City" value="@Model.Search.City" placeholder="Điểm đến" /></div>
+            <div class="col-lg-3 col-md-6"><input class="form-control form-control-lg" name="Keyword" value="@Model.Search.Keyword" placeholder="Tên khách sạn, địa chỉ" /></div>
+            <div class="col-lg-2 col-md-6"><input class="form-control form-control-lg" name="MinPrice" value="@Model.Search.MinPrice" type="number" placeholder="Giá từ" /></div>
+            <div class="col-lg-2 col-md-6"><input class="form-control form-control-lg" name="MaxPrice" value="@Model.Search.MaxPrice" type="number" placeholder="Giá đến" /></div>
+            <div class="col-lg-1 col-md-6"><input class="form-control form-control-lg" name="MinRating" value="@Model.Search.MinRating" type="number" min="1" max="5" placeholder="Sao" /></div>
+            <div class="col-lg-1 col-md-6"><button class="btn btn-primary w-100 h-100 rounded-4" type="submit">Lọc</button></div>
+        </form>
     </section>
 </div>
 
 <section class="section">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-            <div><strong>24 khách sạn</strong><span class="text-muted"> phù hợp với tìm kiếm</span></div>
-            <div class="form-preview">Sắp xếp: Giá tốt nhất</div>
+            <div><strong>@Model.Hotels.Count khách sạn</strong><span class="text-muted"> phù hợp với tìm kiếm</span></div>
+            <a class="btn btn-outline-primary rounded-pill" asp-action="Index">Xóa lọc</a>
         </div>
 
-        <article class="hotel-list-item card-soft">
-            <div class="hotel-image">Prestige Sài Gòn</div>
-            <div class="hotel-content">
-                <div class="d-flex justify-content-between gap-3 flex-wrap">
-                    <div>
-                        <div class="rating">★★★★★ <span class="text-muted">4.8 · 128 đánh giá</span></div>
-                        <h2 class="hotel-name">Prestige Sài Gòn</h2>
-                        <p class="text-muted">Quận 1, TP. Hồ Chí Minh · Hồ bơi · Spa · Nhà hàng</p>
-                        <p>Khách sạn trung tâm, phù hợp công tác và du lịch ngắn ngày.</p>
-                    </div>
-                    <div class="text-lg-end"><span class="text-muted">Từ</span><div class="price">1.200.000₫</div><span class="text-muted">/đêm</span></div>
-                </div>
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-3"><span class="badge-soft badge-completed">Xác nhận nhanh</span><a class="btn btn-primary rounded-pill" asp-controller="Hotels" asp-action="Details">Xem chi tiết</a></div>
-            </div>
-        </article>
+        @if (Model.Hotels.Count == 0)
+        {
+            <div class="card-soft p-4 text-muted">Không có khách sạn phù hợp hoặc API chưa chạy.</div>
+        }
 
-        <article class="hotel-list-item card-soft">
-            <div class="hotel-image">Hue Riverside Hotel</div>
-            <div class="hotel-content">
-                <div class="d-flex justify-content-between gap-3 flex-wrap">
-                    <div>
-                        <div class="rating">★★★★☆ <span class="text-muted">4.6 · 96 đánh giá</span></div>
-                        <h2 class="hotel-name">Hue Riverside Hotel</h2>
-                        <p class="text-muted">Huế · View sông Hương · Buffet sáng · Xe đưa đón</p>
-                        <p>Không gian yên tĩnh, gần trung tâm và các điểm tham quan.</p>
+        @foreach (var hotel in Model.Hotels)
+        {
+            <article class="hotel-list-item card-soft">
+                <div class="hotel-image">@(string.IsNullOrWhiteSpace(hotel.ThumbnailUrl) ? hotel.HotelName : string.Empty)</div>
+                <div class="hotel-content">
+                    <div class="d-flex justify-content-between gap-3 flex-wrap">
+                        <div>
+                            <div class="rating">@Stars(hotel.StarRating) <span class="text-muted">@(hotel.AvgRating?.ToString("0.0") ?? "N/A") · @hotel.TotalReviews đánh giá</span></div>
+                            <h2 class="hotel-name">@hotel.HotelName</h2>
+                            <p class="text-muted">@hotel.District, @hotel.City · @hotel.Address</p>
+                            <p>@hotel.Status</p>
+                        </div>
+                        <div class="text-lg-end"><span class="text-muted">Từ</span><div class="price">@(hotel.MinPrice?.ToString("N0") ?? "N/A")₫</div><span class="text-muted">/đêm</span></div>
                     </div>
-                    <div class="text-lg-end"><span class="text-muted">Từ</span><div class="price">950.000₫</div><span class="text-muted">/đêm</span></div>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-3"><span class="badge-soft badge-completed">@hotel.StarRating sao</span><a class="btn btn-primary rounded-pill" asp-controller="Hotels" asp-action="Details" asp-route-id="@hotel.Id">Xem chi tiết</a></div>
                 </div>
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-3"><span class="badge-soft badge-confirmed">Được đặt nhiều</span><a class="btn btn-primary rounded-pill" asp-controller="Hotels" asp-action="Details">Xem chi tiết</a></div>
-            </div>
-        </article>
-
-        <article class="hotel-list-item card-soft">
-            <div class="hotel-image">Đà Nẵng Ocean View</div>
-            <div class="hotel-content">
-                <div class="d-flex justify-content-between gap-3 flex-wrap">
-                    <div>
-                        <div class="rating">★★★★★ <span class="text-muted">4.9 · 203 đánh giá</span></div>
-                        <h2 class="hotel-name">Đà Nẵng Ocean View</h2>
-                        <p class="text-muted">Mỹ Khê, Đà Nẵng · View biển · Family suite · Gym</p>
-                        <p>Resort ven biển cho gia đình, nhiều loại phòng sức chứa lớn.</p>
-                    </div>
-                    <div class="text-lg-end"><span class="text-muted">Từ</span><div class="price">1.800.000₫</div><span class="text-muted">/đêm</span></div>
-                </div>
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-3"><span class="badge-soft badge-completed">Ưu đãi hè</span><a class="btn btn-primary rounded-pill" asp-controller="Hotels" asp-action="Details">Xem chi tiết</a></div>
-            </div>
-        </article>
+            </article>
+        }
     </div>
 </section>
+
+@functions {
+    private static string Stars(byte rating) => new string('★', rating) + new string('☆', Math.Max(0, 5 - rating));
+}

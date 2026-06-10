@@ -1,32 +1,35 @@
 using BookingHotel.Admin.Models;
+using BookingHotel.Admin.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
-namespace BookingHotel.Admin.Controllers
+namespace BookingHotel.Admin.Controllers;
+
+public class HomeController : AdminControllerBase
 {
-    public class HomeController : Controller
+    private readonly IAdminApiClient _apiClient;
+
+    public HomeController(IAdminApiClient apiClient)
     {
-        private readonly ILogger<HomeController> _logger;
+        _apiClient = apiClient;
+    }
 
-        public HomeController(ILogger<HomeController> logger)
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        var model = new AdminDashboardViewModel
         {
-            _logger = logger;
-        }
+            Bookings = await _apiClient.GetBookingsAsync(AdminToken, cancellationToken: cancellationToken),
+            PendingHotels = await _apiClient.GetPendingHotelsAsync(AdminToken, cancellationToken),
+            PendingReviews = await _apiClient.GetPendingReviewsAsync(AdminToken, cancellationToken)
+        };
+        return View(model);
+    }
 
-        public IActionResult Index()
-        {
-            return View();
-        }
+    public IActionResult Privacy() => View();
 
-        public IActionResult Privacy()
-        {
-            return View();
-        }
-
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-        }
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }

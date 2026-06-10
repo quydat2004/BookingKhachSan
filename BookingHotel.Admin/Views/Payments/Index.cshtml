@@ -1,151 +1,184 @@
+@model AdminPaymentsViewModel
 @{
     ViewData["Title"] = "Quản lý thanh toán";
     ViewData["Subtitle"] = "Theo dõi giao dịch VNPay, MoMo, tiền mặt và trạng thái đối soát";
+    var statuses = new[] { "Pending", "Completed", "Failed", "Refunded" };
+    var methods = new[] { "VNPay", "MoMo", "Cash" };
 }
-
+@if (TempData["AdminMessage"] is string message) { <div class="admin-card mb-3"><strong>@message</strong></div> }
 <section class="stat-grid">
-    <article class="stat-card"><span>Doanh thu hôm nay</span><strong>86.400.000₫</strong><small>28 giao dịch</small></article>
-    <article class="stat-card"><span>Đã thanh toán</span><strong>124</strong><small>Tháng này</small></article>
-    <article class="stat-card"><span>Chờ xử lý</span><strong>9</strong><small>Cần kiểm tra</small></article>
-    <article class="stat-card"><span>Thất bại / hoàn tiền</span><strong>6</strong><small>Theo dõi thủ công</small></article>
+    <article class="stat-card"><span>Tổng tiền</span><strong>@Model.Payments.Sum(x => x.Amount).ToString("N0")₫</strong><small>@Model.Payments.Count giao dịch</small></article>
+    <article class="stat-card"><span>Đã hoàn tất</span><strong>@Model.Payments.Count(x => x.PaymentStatus == "Completed")</strong><small>Đã thanh toán</small></article>
+    <article class="stat-card"><span>Đang chờ</span><strong>@Model.Payments.Count(x => x.PaymentStatus == "Pending")</strong><small>Cần kiểm tra</small></article>
+    <article class="stat-card"><span>Lỗi/Hoàn tiền</span><strong>@Model.Payments.Count(x => x.PaymentStatus is "Failed" or "Refunded")</strong><small>Theo dõi</small></article>
 </section>
-
 <section class="admin-card">
     <div class="admin-card-header">
         <div>
             <h2>Bộ lọc thanh toán</h2>
-            <p>HTML preview, chưa kết nối gateway.</p>
+            <p>Tìm kiếm và lọc các giao dịch thanh toán theo phương thức và trạng thái.</p>
         </div>
-        <button class="btn-preview primary">Đối soát nhanh</button>
     </div>
-    <div class="filter-bar">
-        <div class="form-preview">Mã giao dịch, mã booking...</div>
-        <div class="form-preview">Phương thức: Tất cả</div>
-        <div class="form-preview">Trạng thái</div>
-        <div class="form-preview">Khoảng ngày</div>
-        <button class="btn-preview primary">Lọc</button>
-    </div>
+    <form method="get" class="filter-bar">
+        <select class="form-select" name="status" style="max-width:220px">
+            <option value="">Trạng thái: Tất cả</option>
+            @foreach (var s in statuses) { <option value="@s" selected="@(Model.Status == s)">@FormatStatus(s)</option> }
+        </select>
+        <select class="form-select" name="method" style="max-width:220px">
+            <option value="">Phương thức: Tất cả</option>
+            @foreach (var m in methods) { <option value="@m" selected="@(Model.Method == m)">@FormatMethod(m)</option> }
+        </select>
+        <button class="btn-preview primary" type="submit"><i class="bi bi-filter me-1"></i> Lọc</button>
+        @if (!string.IsNullOrEmpty(Model.Status) || !string.IsNullOrEmpty(Model.Method))
+        {
+            <a class="btn-preview" asp-action="Index"><i class="bi bi-x-circle me-1"></i> Xóa bộ lọc</a>
+        }
+    </form>
 </section>
-
-<section class="two-column">
-    <div class="admin-card">
-        <div class="admin-card-header">
-            <div>
-                <h2>Doanh thu theo phương thức</h2>
-                <p>Placeholder để xem bố cục trước khi ráp chart.</p>
-            </div>
-        </div>
-        <div class="chart-placeholder">
-            <span style="height: 82%"></span>
-            <span style="height: 56%"></span>
-            <span style="height: 34%"></span>
-        </div>
-        <div class="metric-grid mt-3">
-            <div class="metric-box">VNPay <strong class="d-block">62%</strong></div>
-            <div class="metric-box">MoMo <strong class="d-block">28%</strong></div>
-            <div class="metric-box">Tiền mặt <strong class="d-block">10%</strong></div>
-            <div class="metric-box">Tỉ lệ lỗi <strong class="d-block">2.1%</strong></div>
-        </div>
-    </div>
-
-    <div class="admin-card">
-        <div class="admin-card-header">
-            <div>
-                <h2>Cảnh báo đối soát</h2>
-                <p>Các giao dịch cần admin kiểm tra.</p>
-            </div>
-        </div>
-        <div class="compact-list">
-            <div class="compact-item">
-                <div><strong>VNPay callback chậm</strong><div class="entity-subtitle">TXN-VNP-88621 · BK-2026-0018</div></div>
-                <span class="badge-soft badge-pending">Pending</span>
-            </div>
-            <div class="compact-item">
-                <div><strong>MoMo thanh toán lỗi</strong><div class="entity-subtitle">TXN-MOMO-44180 · Timeout</div></div>
-                <span class="badge-soft badge-failed">Failed</span>
-            </div>
-            <div class="compact-item">
-                <div><strong>Yêu cầu hoàn tiền</strong><div class="entity-subtitle">BK-2026-0011 · Khách hủy</div></div>
-                <span class="badge-soft badge-refunded">Refund</span>
-            </div>
-        </div>
-    </div>
-</section>
-
 <section class="admin-card">
-    <div class="admin-card-header">
-        <div>
-            <h2>Danh sách giao dịch</h2>
-            <p>Theo dõi payment status gắn với booking.</p>
-        </div>
-        <span class="badge-soft badge-confirmed">159 giao dịch</span>
-    </div>
-    <div class="table-wrap">
-        <table class="admin-table">
-            <thead>
-                <tr>
-                    <th>Mã giao dịch</th>
-                    <th>Booking</th>
-                    <th>Khách hàng</th>
-                    <th>Phương thức</th>
-                    <th>Số tiền</th>
-                    <th>Thời gian</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>TXN-VNP-88621</strong><span class="entity-subtitle">Gateway ref: VNP132987</span></td>
-                    <td>BK-2026-0018</td>
-                    <td>Nguyễn Minh Anh</td>
-                    <td>VNPay</td>
-                    <td><strong>2.400.000₫</strong></td>
-                    <td>26/05/2026 09:22</td>
-                    <td><span class="badge-soft badge-pending">Pending</span></td>
-                    <td><div class="action-row"><button class="btn-preview">Chi tiết</button><button class="btn-preview success">Đánh dấu đã xử lý</button></div></td>
-                </tr>
-                <tr>
-                    <td><strong>TXN-MOMO-44219</strong><span class="entity-subtitle">Gateway ref: MOMO7712</span></td>
-                    <td>BK-2026-0017</td>
-                    <td>Trần Quốc Huy</td>
-                    <td>MoMo</td>
-                    <td><strong>1.850.000₫</strong></td>
-                    <td>25/05/2026 18:48</td>
-                    <td><span class="badge-soft badge-completed">Completed</span></td>
-                    <td><div class="action-row"><button class="btn-preview">Hóa đơn</button><button class="btn-preview">Chi tiết</button></div></td>
-                </tr>
-                <tr>
-                    <td><strong>TXN-CASH-2208</strong><span class="entity-subtitle">Thu tại quầy</span></td>
-                    <td>BK-2026-0015</td>
-                    <td>Phạm Gia Bảo</td>
-                    <td>Cash</td>
-                    <td><strong>5.200.000₫</strong></td>
-                    <td>24/05/2026 14:10</td>
-                    <td><span class="badge-soft badge-completed">Completed</span></td>
-                    <td><button class="btn-preview">Biên nhận</button></td>
-                </tr>
-                <tr>
-                    <td><strong>TXN-MOMO-44180</strong><span class="entity-subtitle">Timeout</span></td>
-                    <td>BK-2026-0014</td>
-                    <td>Đặng Hoài Nam</td>
-                    <td>MoMo</td>
-                    <td><strong>980.000₫</strong></td>
-                    <td>23/05/2026 22:01</td>
-                    <td><span class="badge-soft badge-failed">Failed</span></td>
-                    <td><div class="action-row"><button class="btn-preview">Chi tiết</button><button class="btn-preview warning">Thử lại</button></div></td>
-                </tr>
-                <tr>
-                    <td><strong>TXN-VNP-88502</strong><span class="entity-subtitle">Refund request</span></td>
-                    <td>BK-2026-0011</td>
-                    <td>Vũ Khánh Linh</td>
-                    <td>VNPay</td>
-                    <td><strong>4.800.000₫</strong></td>
-                    <td>20/05/2026 11:50</td>
-                    <td><span class="badge-soft badge-refunded">Refunded</span></td>
-                    <td><button class="btn-preview">Lịch sử</button></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+    <div class="admin-card-header"><div><h2>Danh sách giao dịch</h2><p>Theo dõi trạng thái thanh toán gắn với đặt phòng.</p></div><span class="badge-soft badge-confirmed">@Model.Payments.Count giao dịch</span></div>
+    <div class="table-wrap"><table class="admin-table"><thead><tr><th>Mã giao dịch</th><th>Booking</th><th>Khách hàng</th><th>Phương thức</th><th>Số tiền</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+    @if (Model.Payments.Count == 0) { <tr><td colspan="8" class="text-muted">Không tìm thấy dữ liệu thanh toán.</td></tr> }
+    @foreach (var p in Model.Payments) {
+        <tr>
+            <td><strong>@(p.TransactionId ?? $"PAY-{p.Id}")</strong><span class="entity-subtitle">@p.PaymentGateway</span></td>
+            <td>@p.BookingCode</td>
+            <td>@p.CustomerName</td>
+            <td>@FormatMethod(p.PaymentMethod)</td>
+            <td><strong>@p.Amount.ToString("N0")₫</strong></td>
+            <td>@(p.PaymentDate?.ToString("dd/MM/yyyy HH:mm") ?? p.CreatedAt.ToString("dd/MM/yyyy HH:mm"))</td>
+            <td><span class="badge-soft @Badge(p.PaymentStatus)">@FormatStatus(p.PaymentStatus)</span></td>
+            <td>
+                <div class="action-row">
+                    <button class="btn-preview info" data-bs-toggle="modal" data-bs-target="#paymentDetailModal" 
+                            data-id="@p.Id" 
+                            data-txid="@(p.TransactionId ?? $"PAY-{p.Id}")" 
+                            data-gateway="@(p.PaymentGateway ?? "N/A")" 
+                            data-booking="@p.BookingCode" 
+                            data-customer="@p.CustomerName" 
+                            data-method="@FormatMethod(p.PaymentMethod)" 
+                            data-amount="@p.Amount.ToString("N0")₫" 
+                            data-date="@(p.PaymentDate?.ToString("dd/MM/yyyy HH:mm") ?? p.CreatedAt.ToString("dd/MM/yyyy HH:mm"))" 
+                            data-status="@p.PaymentStatus" 
+                            data-status-text="@FormatStatus(p.PaymentStatus)"><i class="bi bi-eye me-1"></i> Chi tiết</button>
+                </div>
+            </td>
+        </tr>
+    }
+    </tbody></table></div>
 </section>
+
+<!-- Modal chi tiết thanh toán -->
+<div class="modal fade" id="paymentDetailModal" tabindex="-1" aria-labelledby="paymentDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:12px; border:none; box-shadow:0 10px 30px rgba(0,0,0,0.15);">
+            <div class="modal-header" style="background:#f8f9fa; border-bottom:1px solid #eee; border-top-left-radius:12px; border-top-right-radius:12px;">
+                <h5 class="modal-title fw-bold text-dark" id="paymentDetailModalLabel">Chi tiết giao dịch</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="padding:1.5rem; text-align:left;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted small">Mã giao dịch:</span>
+                    <strong class="text-primary fs-5" id="modal-txid"></strong>
+                </div>
+                <hr style="margin: 0.5rem 0 1rem 0; border-color:#eee;" />
+                <div class="row g-3">
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Cổng kết nối:</span>
+                        <strong class="text-dark" id="modal-gateway"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Mã đặt phòng:</span>
+                        <strong class="text-dark" id="modal-booking"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Khách hàng:</span>
+                        <strong class="text-dark" id="modal-customer"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Phương thức:</span>
+                        <strong class="text-dark" id="modal-method"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Thời gian giao dịch:</span>
+                        <strong class="text-dark" id="modal-date"></strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted d-block small">Trạng thái hiện tại:</span>
+                        <span class="badge-soft" id="modal-status-badge"></span>
+                    </div>
+                    <div class="col-12 text-end mt-2">
+                        <span class="text-muted d-block small">Số tiền:</span>
+                        <strong class="text-danger fs-5" id="modal-amount"></strong>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="border-top:1px solid #eee; background:#f8f9fa; border-bottom-left-radius:12px; border-bottom-right-radius:12px;">
+                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    private static string Badge(string s) => s switch { "Pending" => "badge-pending", "Completed" => "badge-completed", "Failed" => "badge-failed", "Refunded" => "badge-refunded", _ => "badge-confirmed" };
+
+    private static string FormatStatus(string s) => s switch
+    {
+        "Pending" => "Chờ thanh toán",
+        "Completed" => "Hoàn thành",
+        "Failed" => "Thất bại",
+        "Refunded" => "Đã hoàn tiền",
+        _ => s
+    };
+
+    private static string FormatMethod(string m) => m switch
+    {
+        "VNPay" => "VNPay",
+        "MoMo" => "MoMo",
+        "Cash" => "Tiền mặt",
+        _ => m
+    };
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            var detailModal = document.getElementById('paymentDetailModal');
+            if (detailModal) {
+                detailModal.addEventListener('show.bs.modal', function (event) {
+                    var button = event.relatedTarget;
+                    
+                    var id = button.getAttribute('data-id');
+                    var txid = button.getAttribute('data-txid');
+                    var gateway = button.getAttribute('data-gateway');
+                    var booking = button.getAttribute('data-booking');
+                    var customer = button.getAttribute('data-customer');
+                    var method = button.getAttribute('data-method');
+                    var amount = button.getAttribute('data-amount');
+                    var date = button.getAttribute('data-date');
+                    var status = button.getAttribute('data-status');
+                    var statusText = button.getAttribute('data-status-text');
+
+                    document.getElementById('modal-txid').textContent = txid;
+                    document.getElementById('modal-gateway').textContent = gateway;
+                    document.getElementById('modal-booking').textContent = booking;
+                    document.getElementById('modal-customer').textContent = customer;
+                    document.getElementById('modal-method').textContent = method;
+                    document.getElementById('modal-date').textContent = date;
+                    document.getElementById('modal-amount').textContent = amount;
+
+                    // Set status badge class
+                    var badge = document.getElementById('modal-status-badge');
+                    badge.textContent = statusText;
+                    badge.className = 'badge-soft'; // Reset
+                    if (status === 'Pending') badge.classList.add('badge-pending');
+                    else if (status === 'Completed') badge.classList.add('badge-completed');
+                    else if (status === 'Failed') badge.classList.add('badge-failed');
+                    else if (status === 'Refunded') badge.classList.add('badge-refunded');
+                    else badge.classList.add('badge-confirmed');
+                });
+            }
+        });
+    </script>
+}

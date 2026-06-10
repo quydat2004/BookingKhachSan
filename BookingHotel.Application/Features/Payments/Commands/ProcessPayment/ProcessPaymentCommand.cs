@@ -47,6 +47,9 @@ public class ProcessPaymentCommandHandler : IRequestHandler<ProcessPaymentComman
         if (booking is null)
             return Result<PaymentDto>.Failure("Booking not found", "NOT_FOUND");
 
+        if (booking.UserId != request.UserId)
+            return Result<PaymentDto>.Failure("You can only pay your own bookings", "FORBIDDEN");
+
         if (booking.Status != "Pending")
             return Result<PaymentDto>.Failure("Booking is not pending payment", "INVALID_STATUS");
 

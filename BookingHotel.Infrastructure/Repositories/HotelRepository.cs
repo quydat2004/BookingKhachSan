@@ -60,6 +60,15 @@ public class HotelRepository : IHotelRepository
         return hotel;
     }
 
-    public void Update(Hotel hotel) => _db.Hotels.Update(hotel);
-    public void Delete(Hotel hotel) => _db.Hotels.Remove(hotel);
+    public void Update(Hotel hotel)
+    {
+        _db.Hotels.Update(hotel);
+        _db.SaveChanges();
+    }
+
+    public void Delete(Hotel hotel)
+    {
+        _db.Hotels.Remove(hotel);
+        _db.SaveChanges();
+    }
 }

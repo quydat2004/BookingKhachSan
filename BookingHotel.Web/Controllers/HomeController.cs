@@ -1,32 +1,34 @@
 using BookingHotel.Web.Models;
+using BookingHotel.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
-namespace BookingHotel.Web.Controllers
+namespace BookingHotel.Web.Controllers;
+
+public class HomeController : Controller
 {
-    public class HomeController : Controller
+    private readonly IWebApiClient _apiClient;
+
+    public HomeController(IWebApiClient apiClient)
     {
-        private readonly ILogger<HomeController> _logger;
+        _apiClient = apiClient;
+    }
 
-        public HomeController(ILogger<HomeController> logger)
-        {
-            _logger = logger;
-        }
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        var hotels = await _apiClient.SearchHotelsAsync(new WebHotelSearchRequest { PageSize = 3 }, cancellationToken);
+        return View(hotels);
+    }
 
-        public IActionResult Index()
-        {
-            return View();
-        }
+    public IActionResult About() => View();
 
-        public IActionResult Privacy()
-        {
-            return View();
-        }
+    public IActionResult Contact() => View();
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-        }
+    public IActionResult Privacy() => View();
+
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }

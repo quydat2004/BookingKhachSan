@@ -22,7 +22,8 @@ public class SeedData
         {
             new Role { RoleName = "Admin", Description = "System administrator" },
             new Role { RoleName = "HotelManager", Description = "Hotel manager" },
-            new Role { RoleName = "Customer", Description = "Customer" }
+            new Role { RoleName = "Customer", Description = "Customer" },
+            new Role { RoleName = "Receptionist", Description = "Hotel receptionist" }
         };
 
         foreach (var role in roles)
@@ -41,6 +42,7 @@ public class SeedData
         var adminRoleId = await db.Roles.Where(r => r.RoleName == "Admin").Select(r => r.Id).FirstAsync();
         var managerRoleId = await db.Roles.Where(r => r.RoleName == "HotelManager").Select(r => r.Id).FirstAsync();
         var customerRoleId = await db.Roles.Where(r => r.RoleName == "Customer").Select(r => r.Id).FirstAsync();
+        var receptionistRoleId = await db.Roles.Where(r => r.RoleName == "Receptionist").Select(r => r.Id).FirstAsync();
         var defaultPasswordHash = BCrypt.Net.BCrypt.HashPassword("Password123!");
 
         var users = new[]
@@ -67,6 +69,14 @@ public class SeedData
                 Email = "customer@gmail.com",
                 PasswordHash = defaultPasswordHash,
                 RoleId = customerRoleId,
+                IsActive = true
+            },
+            new User
+            {
+                FullName = "Tran Thi Receptionist",
+                Email = "receptionist@booking.com",
+                PasswordHash = defaultPasswordHash,
+                RoleId = receptionistRoleId,
                 IsActive = true
             }
         };

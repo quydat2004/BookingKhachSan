@@ -1,4 +1,4 @@
-﻿using MailKit.Net.Smtp;
+using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Configuration;
 using MimeKit;
@@ -14,17 +14,41 @@ public class EmailService : IEmailService
 
     public async Task SendEmailAsync(string to, string subject, string body)
     {
-        var message = new MimeMessage();
-        message.From.Add(new MailboxAddress("Booking Hotel", _config["Email:From"]));
-        message.To.Add(new MailboxAddress("", to));
-        message.Subject = subject;
-        message.Body = new TextPart("html") { Text = body };
+        var from = _config["Email:From"];
+        var host = _config["Email:Host"];
+        var portStr = _config["Email:Port"];
+        var username = _config["Email:Username"];
+        var password = _config["Email:Password"];
 
-        using var client = new SmtpClient();
-        await client.ConnectAsync(_config["Email:Host"], int.Parse(_config["Email:Port"]!), SecureSocketOptions.StartTls);
-        await client.AuthenticateAsync(_config["Email:Username"], _config["Email:Password"]);
-        await client.SendAsync(message);
-        await client.DisconnectAsync(true);
+        if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(from))
+        {
+            System.Console.WriteLine("Email Service is not configured. Skipping email sending.");
+            return;
+        }
+
+        try
+        {
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress("Booking Hotel", from));
+            message.To.Add(new MailboxAddress("", to));
+            message.Subject = subject;
+            message.Body = new TextPart("html") { Text = body };
+
+            using var client = new SmtpClient();
+            int port = 587;
+            if (!string.IsNullOrWhiteSpace(portStr))
+            {
+                int.TryParse(portStr, out port);
+            }
+            await client.ConnectAsync(host, port, SecureSocketOptions.StartTls);
+            await client.AuthenticateAsync(username, password);
+            await client.SendAsync(message);
+            await client.DisconnectAsync(true);
+        }
+        catch (System.Exception ex)
+        {
+            System.Console.WriteLine($"Error sending email: {ex.Message}");
+        }
     }
 
     public async Task SendBookingConfirmationAsync(string email, string customerName, string bookingCode, string hotelName, DateTime checkIn, DateTime checkOut, decimal amount)

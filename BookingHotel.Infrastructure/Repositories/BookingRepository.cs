@@ -27,7 +27,11 @@ public class UserRepository : IUserRepository
         return user;
     }
 
-    public void Update(User user) => _db.Users.Update(user);
+    public void Update(User user)
+    {
+        _db.Users.Update(user);
+        _db.SaveChanges();
+    }
 }
 
 public class BookingRepository : IBookingRepository
@@ -73,7 +77,11 @@ public class BookingRepository : IBookingRepository
         return booking;
     }
 
-    public void Update(Booking booking) => _db.Bookings.Update(booking);
+    public void Update(Booking booking)
+    {
+        _db.Bookings.Update(booking);
+        _db.SaveChanges();
+    }
 
     private static IQueryable<Booking> IncludeBookingDetails(IQueryable<Booking> query) =>
         query.Include(b => b.User)

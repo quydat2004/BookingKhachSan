@@ -1,6 +1,102 @@
+@model WebBookingDto
 @{
-    ViewData["Title"] = "Chi tiết booking";
+    ViewData["Title"] = "Chi tiết đặt phòng";
+    var firstDetail = Model.Details.FirstOrDefault();
+    var payStatus = Model.Payments.FirstOrDefault()?.PaymentStatus;
 }
 
-<section class="page-hero"><div class="container"><span class="section-subtitle">BK-2026-0018</span><h1>Chi tiết booking</h1><p class="text-muted mb-0">Timeline trạng thái booking, thanh toán và thông tin phòng.</p></div></section>
-<section class="section"><div class="container"><div class="row g-4"><div class="col-lg-8"><div class="content-card p-4 mb-4"><h3 class="fw-bold">Tiến trình</h3><div class="timeline-item"><span class="status-step">1</span><div><strong>Tạo booking</strong><p class="text-muted mb-0">26/05/2026 09:18 · Khách gửi yêu cầu đặt phòng.</p></div><span class="badge-soft badge-completed">Done</span></div><div class="timeline-item"><span class="status-step">2</span><div><strong>Chờ xác nhận</strong><p class="text-muted mb-0">Khách sạn xác nhận tình trạng phòng.</p></div><span class="badge-soft badge-pending">Pending</span></div><div class="timeline-item"><span class="status-step">3</span><div><strong>Thanh toán</strong><p class="text-muted mb-0">VNPay/MoMo/Cash sau khi booking confirmed.</p></div><span class="badge-soft badge-pending">Waiting</span></div></div><div class="content-card p-4"><h3 class="fw-bold">Thông tin lưu trú</h3><div class="metric-grid mt-3"><div class="metric-box">Khách sạn <strong>Prestige Sài Gòn</strong></div><div class="metric-box">Phòng <strong>Deluxe King</strong></div><div class="metric-box">Ngày ở <strong>10/06 - 12/06</strong></div><div class="metric-box">Số khách <strong>2 người</strong></div></div></div></div><div class="col-lg-4"><aside class="content-card summary-card"><span class="badge-soft badge-pending">Pending</span><h3 class="fw-bold mt-3">BK-2026-0018</h3><div class="summary-line"><span>Tạm tính</span><strong>2.400.000₫</strong></div><div class="summary-line"><span>Giảm giá</span><strong class="text-success">-120.000₫</strong></div><div class="summary-line"><span>Thuế phí</span><strong>228.000₫</strong></div><div class="summary-line"><span>Tổng</span><strong class="summary-total">2.508.000₫</strong></div><a class="btn btn-primary w-100 rounded-pill mt-3" asp-controller="Payments" asp-action="Process">Thanh toán</a><button class="btn btn-outline-danger w-100 rounded-pill mt-2">Hủy booking</button></aside></div></div></div></section>
+<section class="page-hero">
+    <div class="container">
+        <h1>Chi tiết đặt phòng</h1>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="content-card p-4 mb-4">
+                    <h3 class="fw-bold">Tiến trình</h3>
+                    
+                    <div class="timeline-item">
+                        <span class="status-step">1</span>
+                        <div>
+                            <strong>Tạo đặt phòng</strong>
+                            <p class="text-muted mb-0">@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm") · Khách gửi yêu cầu đặt phòng.</p>
+                        </div>
+                        <span class="badge-soft badge-completed">Hoàn thành</span>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <span class="status-step">2</span>
+                        <div>
+                            <strong>Trạng thái đặt phòng</strong>
+                            <p class="text-muted mb-0">@StatusVi(Model.Status)</p>
+                        </div>
+                        <span class="badge-soft @Badge(Model.Status)">@StatusVi(Model.Status)</span>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <span class="status-step">3</span>
+                        <div>
+                            <strong>Thanh toán</strong>
+                            <p class="text-muted mb-0">@PayStatusVi(payStatus)</p>
+                        </div>
+                        <span class="badge-soft @(payStatus == "Success" ? "badge-completed" : "badge-pending")">@PayStatusVi(payStatus)</span>
+                    </div>
+                </div>
+
+                <div class="content-card p-4">
+                    <h3 class="fw-bold">Thông tin lưu trú</h3>
+                    <div class="metric-grid mt-3">
+                        <div class="metric-box">Khách sạn <strong>@Model.HotelName</strong></div>
+                        <div class="metric-box">Phòng <strong>@(firstDetail?.RoomTypeName ?? "N/A") · @(firstDetail?.RoomNumber ?? "N/A")</strong></div>
+                        <div class="metric-box">Ngày ở <strong>@Model.CheckInDate.ToString("dd/MM/yyyy") - @Model.CheckOutDate.ToString("dd/MM/yyyy")</strong></div>
+                        <div class="metric-box">Số khách <strong>@Model.NumberOfGuests người</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <aside class="content-card summary-card">
+                    <span class="badge-soft @Badge(Model.Status)">@StatusVi(Model.Status)</span>
+                    <h3 class="fw-bold mt-3">@Model.BookingCode</h3>
+                    <div class="summary-line">
+                        <span>Tạm tính</span>
+                        <strong>@Model.SubTotal.ToString("N0")₫</strong>
+                    </div>
+                    <div class="summary-line">
+                        <span>Giảm giá</span>
+                        <strong class="text-success">-@Model.DiscountAmount.ToString("N0")₫</strong>
+                    </div>
+                    <div class="summary-line">
+                        <span>Thuế phí</span>
+                        <strong>@Model.TaxAmount.ToString("N0")₫</strong>
+                    </div>
+                    <div class="summary-line">
+                        <span>Tổng cộng</span>
+                        <strong class="summary-total">@Model.TotalAmount.ToString("N0")₫</strong>
+                    </div>
+                    @if (Model.Status == "Pending")
+                    {
+                        <a class="btn btn-primary w-100 rounded-pill mt-3" asp-controller="Payments" asp-action="Process" asp-route-bookingId="@Model.Id">Thanh toán</a>
+                    }
+                    @if (Model.Status is "Pending" or "Confirmed")
+                    {
+                        <form asp-action="Cancel" method="post" class="mt-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button class="btn btn-outline-danger w-100 rounded-pill" type="submit">Hủy đặt phòng</button>
+                        </form>
+                    }
+                </aside>
+            </div>
+        </div>
+    </div>
+</section>
+
+@functions {
+    private static string Badge(string status) => status switch { "Pending" => "badge-pending", "Confirmed" => "badge-confirmed", "CheckedIn" => "badge-checkedin", "CheckedOut" => "badge-completed", "Cancelled" => "badge-cancelled", _ => "badge-confirmed" };
+    private static string StatusVi(string status) => status switch { "Pending" => "Chờ thanh toán", "Confirmed" => "Đã xác nhận", "CheckedIn" => "Đã nhận phòng", "CheckedOut" => "Đã trả phòng", "Cancelled" => "Đã hủy", _ => status };
+    private static string PayStatusVi(string? status) => status switch { "Pending" => "Chờ thanh toán", "Success" => "Thành công", "Failed" => "Thất bại", "Refunded" => "Đã hoàn tiền", _ => "Chưa thanh toán" };
+}

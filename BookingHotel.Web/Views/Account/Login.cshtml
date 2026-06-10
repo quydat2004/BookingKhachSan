@@ -1,4 +1,24 @@
+@model WebLoginRequest
 @{
     ViewData["Title"] = "Đăng nhập";
 }
-<section class="section"><div class="container"><div class="content-card p-5 mx-auto" style="max-width:520px"><h1 class="fw-bold text-center">Đăng nhập</h1><p class="text-muted text-center">Preview form, chưa xử lý auth.</p><div class="form-preview my-3">Email</div><div class="form-preview mb-3">Mật khẩu</div><button class="btn btn-primary w-100 rounded-pill">Đăng nhập</button><div class="text-center mt-3"><a asp-controller="Account" asp-action="Register">Chưa có tài khoản? Đăng ký</a></div></div></div></section>
+<section class="section">
+    <div class="container">
+        <form asp-action="Login" method="post" class="content-card p-5 mx-auto" style="max-width:520px">
+            @Html.AntiForgeryToken()
+            <h1 class="fw-bold text-center">Đăng nhập</h1>
+            <p class="text-muted text-center">Đăng nhập để đặt phòng, thanh toán và xem lịch sử booking.</p>
+            @if (TempData["AuthMessage"] is string message)
+            {
+                <div class="alert alert-success">@message</div>
+            }
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <label class="form-label fw-bold">Email</label>
+            <input asp-for="Email" class="form-control mb-3" placeholder="customer@gmail.com" />
+            <label class="form-label fw-bold">Mật khẩu</label>
+            <input asp-for="Password" type="password" class="form-control mb-3" placeholder="Password123!" />
+            <button class="btn btn-primary w-100 rounded-pill" type="submit">Đăng nhập</button>
+            <div class="text-center mt-3"><a asp-controller="Account" asp-action="Register">Chưa có tài khoản? Đăng ký</a></div>
+        </form>
+    </div>
+</section>

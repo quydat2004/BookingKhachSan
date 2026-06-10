@@ -1,0 +1,31 @@
+@model IReadOnlyList<AdminVoucherListItem>
+@{
+    ViewData["Title"] = "Mã giảm giá";
+    ViewData["Subtitle"] = "Quản lý mã giảm giá, thời hạn và lượt sử dụng";
+}
+@if (TempData["AdminMessage"] is string message) { <div class="admin-card mb-3"><strong>@message</strong></div> }
+<section class="stat-grid">
+    <article class="stat-card"><span>Tổng mã giảm giá</span><strong>@Model.Count</strong><small>Mã khuyến mãi</small></article>
+    <article class="stat-card"><span>Đang hoạt động</span><strong>@Model.Count(x => x.IsActive && x.ValidTo >= DateTime.UtcNow)</strong><small>Có thể dùng</small></article>
+    <article class="stat-card"><span>Hết hạn</span><strong>@Model.Count(x => x.ValidTo < DateTime.UtcNow)</strong><small>Quá hạn</small></article>
+    <article class="stat-card"><span>Đã dùng</span><strong>@Model.Sum(x => x.UsedCount)</strong><small>Lượt dùng</small></article>
+</section>
+<section class="admin-card">
+    <div class="admin-card-header"><div><h2>Tạo voucher</h2><p>Tạo chương trình khuyến mãi mới.</p></div></div>
+    <form asp-action="Create" method="post" class="filter-bar">
+        @Html.AntiForgeryToken()
+        <input class="form-control" name="VoucherCode" placeholder="Mã" style="max-width:160px" />
+        <select class="form-select" name="DiscountType" style="max-width:180px"><option value="Percentage">Theo phần trăm</option><option value="FixedAmount">Theo số tiền cố định</option></select>
+        <input class="form-control" name="DiscountValue" type="number" step="1000" placeholder="Giá trị" style="max-width:150px" />
+        <input class="form-control" name="ValidFrom" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" style="max-width:170px" />
+        <input class="form-control" name="ValidTo" type="date" value="@DateTime.Today.AddMonths(1).ToString("yyyy-MM-dd")" style="max-width:170px" />
+        <button class="btn-preview primary" type="submit"><i class="bi bi-plus-circle me-1"></i> Tạo</button>
+    </form>
+</section>
+<section class="admin-card">
+    <div class="admin-card-header"><div><h2>Danh sách voucher</h2><p>Quản lý các mã giảm giá hiện có trên hệ thống.</p></div></div>
+    <div class="table-wrap"><table class="admin-table"><thead><tr><th>Mã</th><th>Loại</th><th>Giá trị</th><th>Đơn tối thiểu</th><th>Thời hạn</th><th>Lượt dùng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+    @if (Model.Count == 0) { <tr><td colspan="8" class="text-muted">Không có dữ liệu.</td></tr> }
+    @foreach (var v in Model) { <tr><td><strong>@v.VoucherCode</strong></td><td>@(v.DiscountType == "Percentage" ? "Phần trăm" : "Cố định")</td><td>@v.DiscountValue.ToString("N0")</td><td>@(v.MinOrderAmount?.ToString("N0") ?? "N/A")</td><td>@v.ValidFrom.ToString("dd/MM/yyyy") - @v.ValidTo.ToString("dd/MM/yyyy")</td><td>@v.UsedCount / @(v.UsageLimit?.ToString() ?? "∞")</td><td><span class="badge-soft @(v.IsActive ? "badge-completed" : "badge-cancelled")">@(v.IsActive ? "Đang hoạt động" : "Đã tắt")</span></td><td><form asp-action="SetStatus" method="post" class="m-0">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@v.Id" /><input type="hidden" name="isActive" value="@(!v.IsActive)" /><button class="btn-preview @(v.IsActive ? "danger" : "success")" type="submit">@Html.Raw(v.IsActive ? "<i class='bi bi-toggle-off me-1'></i> Tắt" : "<i class='bi bi-toggle-on me-1'></i> Bật")</button></form></td></tr> }
+    </tbody></table></div>
+</section>

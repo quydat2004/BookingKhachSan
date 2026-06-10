@@ -1,0 +1,136 @@
+@model AdminHotelDetailDto
+@inject IConfiguration Configuration
+@{
+    ViewData["Title"] = "Chi tiết khách sạn";
+    ViewData["Subtitle"] = Model.HotelName;
+
+    var apiBaseUrl = Configuration["ApiBaseUrl"] ?? "";
+    string FormatImageUrl(string url)
+    {
+        if (string.IsNullOrEmpty(url)) return "https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=300&auto=format&fit=crop";
+        if (url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return url;
+        return apiBaseUrl.TrimEnd('/') + "/" + url.TrimStart('/');
+    }
+}
+
+@section PageToolBar {
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-preview primary me-2">
+        <i class="bi bi-pencil me-1"></i> Chỉnh sửa
+    </a>
+    <a asp-action="Index" class="btn-preview">
+        <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách
+    </a>
+}
+
+<div class="admin-card">
+    <div class="row g-4">
+        <!-- Thumbnail if available -->
+        <div class="col-md-4 text-center">
+            @if (Model.Images.Count > 0)
+            {
+                <img src="@FormatImageUrl(Model.Images[0])" class="img-fluid rounded border shadow-sm" style="max-height: 280px; object-fit: cover; width: 100%; border-radius: 16px;" alt="Hotel Thumbnail" />
+            }
+            else
+            {
+                <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=600&auto=format&fit=crop" class="img-fluid rounded border shadow-sm" style="max-height: 280px; object-fit: cover; width: 100%; border-radius: 16px;" alt="Default Hotel" />
+            }
+        </div>
+        
+        <!-- Detailed Information -->
+        <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <h2 class="fw-bold text-primary m-0">@Model.HotelName</h2>
+                    <span class="text-muted small">Mã khách sạn: #@Model.Id</span>
+                </div>
+                <div>
+                    @for (int i = 1; i <= 5; i++)
+                    {
+                        if (i <= Model.StarRating)
+                        {
+                            <i class="bi bi-star-fill text-warning fs-5"></i>
+                        }
+                        else
+                        {
+                            <i class="bi bi-star text-muted fs-5"></i>
+                        }
+                    }
+                </div>
+            </div>
+            
+            <hr class="my-3" />
+            
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <strong class="d-block text-muted small">Địa chỉ:</strong>
+                    <span class="text-dark">@Model.Address, @(string.IsNullOrEmpty(Model.District) ? "" : Model.District + ", ") @Model.City</span>
+                </div>
+                <div class="col-sm-6">
+                    <strong class="d-block text-muted small">Số điện thoại:</strong>
+                    <span class="text-dark">@(string.IsNullOrEmpty(Model.Phone) ? "N/A" : Model.Phone)</span>
+                </div>
+                <div class="col-sm-6">
+                    <strong class="d-block text-muted small">Email liên hệ:</strong>
+                    <span class="text-dark">@(string.IsNullOrEmpty(Model.Email) ? "N/A" : Model.Email)</span>
+                </div>
+                <div class="col-sm-6">
+                    <strong class="d-block text-muted small">Website:</strong>
+                    @if (!string.IsNullOrEmpty(Model.Website))
+                    {
+                        <a href="@Model.Website" target="_blank" class="text-primary text-decoration-none">
+                            @Model.Website <i class="bi bi-box-arrow-up-right small ms-1"></i>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="text-muted">N/A</span>
+                    }
+                </div>
+            </div>
+
+            <div class="mt-4 p-3 bg-light border rounded" style="border-radius: 14px !important;">
+                <h6 class="fw-bold"><i class="bi bi-file-text me-2"></i>Giới thiệu / Mô tả:</h6>
+                <p class="mb-0 text-secondary" style="white-space: pre-line;">@(string.IsNullOrEmpty(Model.Description) ? "Chưa có thông tin mô tả chi tiết cho khách sạn này." : Model.Description)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Thư viện ảnh đầy đủ -->
+<div class="admin-card">
+    <div class="admin-card-header">
+        <div>
+            <h2><i class="bi bi-images me-2 text-primary"></i>Thư viện hình ảnh của khách sạn</h2>
+            <p>Tất cả hình ảnh hiện có hiển thị trên giao diện web khách hàng.</p>
+        </div>
+        <span class="badge-soft badge-completed">@Model.Images.Count hình ảnh</span>
+    </div>
+
+    @if (Model.Images.Count == 0)
+    {
+        <div class="empty-note text-center py-5">
+            <i class="bi bi-images fs-2 text-muted mb-2 d-block"></i>
+            <p class="mb-0 text-muted">Chưa có hình ảnh nào được tải lên cho khách sạn này.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var imageUrl in Model.Images)
+            {
+                <div class="col-6 col-sm-4 col-md-3">
+                    <div class="card h-100 border shadow-sm" style="border-radius: 14px; overflow: hidden;">
+                        <a href="@FormatImageUrl(imageUrl)" target="_blank">
+                            <img src="@FormatImageUrl(imageUrl)" class="card-img-top" style="height: 160px; object-fit: cover;" alt="Hotel Image" />
+                        </a>
+                        <div class="card-body p-2 text-center bg-light">
+                            <span class="badge-soft badge-confirmed small text-truncate d-block" title="@imageUrl">
+                                @System.IO.Path.GetFileName(imageUrl)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

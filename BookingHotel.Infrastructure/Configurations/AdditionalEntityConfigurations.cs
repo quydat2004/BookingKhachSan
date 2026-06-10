@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using BookingHotel.Domain.Entities;
 
@@ -43,6 +43,10 @@ public class ImageConfiguration : IEntityTypeConfiguration<Image>
         builder.Property(i => i.AltText).HasMaxLength(200);
         builder.Property(i => i.EntityType).HasColumnType("tinyint");
         builder.Ignore(i => i.UpdatedAt);
+
+        builder.HasDiscriminator(i => i.EntityType)
+            .HasValue<HotelImage>((byte)1)
+            .HasValue<RoomTypeImage>((byte)2);
     }
 }
 
@@ -60,8 +64,12 @@ public class RoomTypeConfiguration : IEntityTypeConfiguration<RoomType>
         builder.Property(rt => rt.Price).HasColumnType("decimal(18,2)").IsRequired();
         builder.Property(rt => rt.WeekendPrice).HasColumnType("decimal(18,2)");
         builder.Property(rt => rt.HolidayPrice).HasColumnType("decimal(18,2)");
+        builder.Ignore(rt => rt.CreatedBy);
+        builder.Ignore(rt => rt.UpdatedBy);
+        builder.Ignore(rt => rt.UpdatedAt);
         builder.HasOne(rt => rt.Hotel).WithMany(h => h.RoomTypes).HasForeignKey(rt => rt.HotelId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(rt => rt.RoomAmenities).WithOne(ra => ra.RoomType).HasForeignKey(ra => ra.RoomTypeId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany(rt => rt.Images).WithOne().HasForeignKey(i => i.EntityId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -132,6 +140,9 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(p => p.PaymentMethod).HasMaxLength(50).IsRequired();
         builder.Property(p => p.PaymentStatus).HasMaxLength(50).IsRequired();
         builder.Property(p => p.TransactionId).HasMaxLength(100);
+        builder.Ignore(p => p.CreatedBy);
+        builder.Ignore(p => p.UpdatedBy);
+        builder.Ignore(p => p.UpdatedAt);
 
         // Fix cascade paths - use NO ACTION for User relationship
         builder.HasOne(p => p.Booking).WithMany(b => b.Payments).HasForeignKey(p => p.BookingId).OnDelete(DeleteBehavior.NoAction);
@@ -164,6 +175,9 @@ public class ReviewConfiguration : IEntityTypeConfiguration<Review>
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).HasColumnName("ReviewId").ValueGeneratedOnAdd();
         builder.Property(r => r.Comment).HasMaxLength(1000);
+        builder.Ignore(r => r.CreatedBy);
+        builder.Ignore(r => r.UpdatedBy);
+        builder.Ignore(r => r.UpdatedAt);
 
         // Fix cascade paths - use NO ACTION for all relationships
         builder.HasOne(r => r.User).WithMany(u => u.Reviews).HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.NoAction);

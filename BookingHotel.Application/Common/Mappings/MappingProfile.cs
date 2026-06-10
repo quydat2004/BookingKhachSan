@@ -42,7 +42,8 @@ public class MappingProfile : Profile
             .ForMember(dest => dest.DetailId, opt => opt.MapFrom(src => src.DetailId))
             .ForMember(dest => dest.RoomNumber, opt => opt.MapFrom(src => src.Room.RoomNumber))
             .ForMember(dest => dest.RoomTypeName, opt => opt.MapFrom(src => src.Room.RoomType.TypeName));
-        CreateMap<Domain.Entities.Payment, DTOs.Bookings.BookingPaymentDto>();
+        CreateMap<Domain.Entities.Payment, DTOs.Bookings.BookingPaymentDto>()
+            .ForMember(dest => dest.PaymentId, opt => opt.MapFrom(src => src.Id));
 
         CreateMap<Domain.Entities.Payment, DTOs.Payments.PaymentDto>();
 

@@ -1,0 +1,153 @@
+@model WebBookingDto
+@{
+    ViewData["Title"] = "Cổng thanh toán mô phỏng";
+    var method = ViewData["Method"]?.ToString() ?? "VNPay";
+    var gatewayColor = method == "MoMo" ? "#a20067" : "#005baa";
+}
+
+<style>
+    .gateway-header {
+        background: linear-gradient(135deg, @gatewayColor 0%, #1f2937 100%);
+        color: white;
+        padding: 2.5rem 1rem;
+        border-radius: 16px 16px 0 0;
+        text-align: center;
+    }
+    .gateway-card {
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        background: white;
+        overflow: hidden;
+        margin-top: 2rem;
+        margin-bottom: 3rem;
+    }
+    .provider-logo {
+        height: 48px;
+        margin-bottom: 1rem;
+        object-fit: contain;
+    }
+    .payment-details {
+        background-color: #f9fafb;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin: 2rem 0;
+    }
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+        font-size: 0.95rem;
+    }
+    .detail-row:last-child {
+        margin-bottom: 0;
+        padding-top: 0.75rem;
+        border-top: 1px dashed #e5e7eb;
+        font-size: 1.1rem;
+        font-weight: bold;
+    }
+    .btn-simulate-success {
+        background-color: #10b981;
+        color: white;
+        border: none;
+        transition: all 0.2s ease;
+    }
+    .btn-simulate-success:hover {
+        background-color: #059669;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+    }
+    .btn-simulate-failed {
+        background-color: #ef4444;
+        color: white;
+        border: none;
+        transition: all 0.2s ease;
+    }
+    .btn-simulate-failed:hover {
+        background-color: #dc2626;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+    }
+</style>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 col-md-8">
+            <div class="gateway-card">
+                <div class="gateway-header">
+                    @if (method == "MoMo")
+                    {
+                        <span class="fs-4 d-block fw-bold">MOMO SANDBOX</span>
+                    }
+                    else
+                    {
+                        <span class="fs-4 d-block fw-bold">VNPAY SANDBOX</span>
+                    }
+                    <p class="text-white-50 mb-0 mt-1">Cổng thanh toán giả lập dành cho phát triển dự án</p>
+                </div>
+                
+                <div class="card-body p-4 p-lg-5">
+                    <div class="text-center">
+                        <div class="badge bg-secondary mb-3 px-3 py-2 rounded-pill">Môi trường thử nghiệm</div>
+                        <h2 class="fw-bold">Thanh toán đơn hàng</h2>
+                        <p class="text-muted">Vui lòng xác nhận giao dịch của bạn để tiếp tục quy trình.</p>
+                    </div>
+
+                    <div class="payment-details">
+                        <div class="detail-row">
+                            <span class="text-muted">Mã đơn hàng:</span>
+                            <span class="fw-bold">@Model.BookingCode</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="text-muted">Khách sạn:</span>
+                            <span>@Model.HotelName</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="text-muted">Phương thức:</span>
+                            <span class="badge bg-info text-dark">@method</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="text-muted">Ngày ở:</span>
+                            <span>@Model.CheckInDate.ToString("dd/MM/yyyy") - @Model.CheckOutDate.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="text-muted">Số tiền thanh toán:</span>
+                            <span class="text-primary">@Model.TotalAmount.ToString("N0")₫</span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <form asp-action="SimulatePayment" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="bookingId" value="@Model.Id" />
+                                <input type="hidden" name="method" value="@method" />
+                                <input type="hidden" name="simulateSuccess" value="true" />
+                                <button type="submit" class="btn btn-simulate-success w-100 py-3 rounded-pill fw-bold">
+                                    Thanh toán thành công
+                                </button>
+                            </form>
+                        </div>
+                        <div class="col-sm-6">
+                            <form asp-action="SimulatePayment" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="bookingId" value="@Model.Id" />
+                                <input type="hidden" name="method" value="@method" />
+                                <input type="hidden" name="simulateSuccess" value="false" />
+                                <button type="submit" class="btn btn-simulate-failed w-100 py-3 rounded-pill fw-bold">
+                                    Thanh toán thất bại
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <a asp-controller="Bookings" asp-action="My" class="text-decoration-none text-muted">
+                            <i class="fa fa-arrow-left"></i> Hủy giao dịch, quay lại trang của tôi
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

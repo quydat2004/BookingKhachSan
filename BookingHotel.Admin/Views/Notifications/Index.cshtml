@@ -1,0 +1,22 @@
+@model SendNotificationRequest
+@{
+    ViewData["Title"] = "Thông báo / Email";
+    ViewData["Subtitle"] = "Gửi email thông báo, xác nhận và kiểm tra cấu hình SMTP";
+}
+@if (TempData["AdminMessage"] is string message) { <div class="admin-card mb-3"><strong>@message</strong></div> }
+<section class="stat-grid">
+    <article class="stat-card"><span>Email API</span><strong>Sẵn sàng</strong><small>Kết nối tốt</small></article>
+    <article class="stat-card"><span>Loại thông báo</span><strong>3</strong><small>Xác nhận, nhắc lịch, hệ thống</small></article>
+    <article class="stat-card"><span>SMTP</span><strong>Cấu hình</strong><small>Ẩn khóa bí mật</small></article>
+    <article class="stat-card"><span>Trạng thái</span><strong>Thủ công</strong><small>Gửi thử</small></article>
+</section>
+<section class="admin-card">
+    <div class="admin-card-header"><div><h2>Gửi email kiểm tra</h2><p>Gửi email thử nghiệm cấu hình hệ thống.</p></div></div>
+    <form asp-action="SendTestEmail" method="post" class="row g-3">
+        @Html.AntiForgeryToken()
+        <div class="col-md-6"><label class="form-label fw-bold">Email nhận</label><input asp-for="To" class="form-control" placeholder="customer@gmail.com" /></div>
+        <div class="col-md-6"><label class="form-label fw-bold">Tiêu đề</label><input asp-for="Subject" class="form-control" /></div>
+        <div class="col-12"><label class="form-label fw-bold">Nội dung</label><textarea asp-for="Body" class="form-control" rows="6" placeholder="Nội dung email..."></textarea></div>
+        <div class="col-12"><button class="btn-preview primary" type="submit"><i class="bi bi-send me-1"></i> Gửi email</button></div>
+    </form>
+</section>

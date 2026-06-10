@@ -1,6 +1,64 @@
+@model WebReviewCreateViewModel
 @{
     ViewData["Title"] = "Gửi đánh giá";
+    var booking = Model.Booking!;
 }
 
-<section class="page-hero"><div class="container"><span class="section-subtitle">Review flow</span><h1>Đánh giá sau khi trả phòng</h1><p class="text-muted mb-0">Chỉ hiển thị giao diện HTML, chưa submit thật.</p></div></section>
-<section class="section"><div class="container"><div class="row g-4"><div class="col-lg-5"><div class="content-card p-4"><span class="badge-soft badge-completed">CheckedOut</span><h3 class="fw-bold mt-3">BK-2026-0013 · Hà Nội Boutique</h3><p class="text-muted">22/05/2026 - 23/05/2026 · Standard Queen · 1.250.000₫</p><div class="review-stars">★★★★★</div><p class="text-muted mt-3 mb-0">Review sẽ giúp khách khác chọn phòng tốt hơn.</p></div></div><div class="col-lg-7"><div class="review-card p-4"><h3 class="fw-bold">Nội dung đánh giá</h3><div class="form-preview my-3">Rating tổng thể: ★★★★★</div><div class="metric-grid"><div class="metric-box">Sạch sẽ <strong>5</strong></div><div class="metric-box">Nhân viên <strong>5</strong></div><div class="metric-box">Thoải mái <strong>4</strong></div><div class="metric-box">Giá trị <strong>4</strong></div></div><div class="form-preview mt-3">Tiêu đề: Phòng sạch, vị trí thuận tiện</div><div class="form-preview mt-3" style="min-height:130px;align-items:flex-start;padding-top:16px">Nội dung: Nhân viên hỗ trợ nhanh, phòng đúng mô tả. Tôi sẽ quay lại.</div><div class="form-preview mt-3">☑ Hiển thị tên của tôi</div><button class="btn btn-primary btn-lg rounded-pill mt-3">Gửi đánh giá</button></div></div></div></div></section>
+<section class="page-hero">
+    <div class="container">
+        <h1>Đánh giá sau khi trả phòng</h1>
+        <p class="text-muted mb-0">Gửi đánh giá cho booking @booking.BookingCode.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="content-card p-4">
+                    <span class="badge-soft @Badge(booking.Status)">@StatusVi(booking.Status)</span>
+                    <h3 class="fw-bold mt-3">@booking.BookingCode · @booking.HotelName</h3>
+                    <p class="text-muted">@booking.CheckInDate.ToString("dd/MM/yyyy") - @booking.CheckOutDate.ToString("dd/MM/yyyy") · @booking.TotalAmount.ToString("N0")₫</p>
+                    <div class="review-stars">★★★★★</div>
+                    <p class="text-muted mt-3 mb-0">Đánh giá của bạn sẽ giúp những khách hàng khác chọn phòng tốt hơn.</p>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <form asp-action="Create" method="post" class="review-card p-4">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Request.BookingId" />
+                    <input type="hidden" asp-for="Request.HotelId" />
+                    <h3 class="fw-bold">Nội dung đánh giá</h3>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Đánh giá tổng thể (1-5 sao)</label>
+                        <input asp-for="Request.Rating" type="number" min="1" max="5" class="form-control" />
+                    </div>
+                    <div class="metric-grid">
+                        <div class="metric-box">Sạch sẽ <input asp-for="Request.CleanlinessRating" type="number" min="1" max="5" class="form-control mt-2" /></div>
+                        <div class="metric-box">Nhân viên <input asp-for="Request.StaffRating" type="number" min="1" max="5" class="form-control mt-2" /></div>
+                        <div class="metric-box">Thoải mái <input asp-for="Request.ComfortRating" type="number" min="1" max="5" class="form-control mt-2" /></div>
+                        <div class="metric-box">Giá trị <input asp-for="Request.ValueRating" type="number" min="1" max="5" class="form-control mt-2" /></div>
+                    </div>
+                    <label class="form-label fw-bold mt-3">Tiêu đề</label>
+                    <input asp-for="Request.Title" class="form-control" placeholder="Phòng sạch, vị trí thuận tiện..." />
+                    <label class="form-label fw-bold mt-3">Nội dung chi tiết</label>
+                    <textarea asp-for="Request.Comment" class="form-control" rows="5" placeholder="Nhân viên hỗ trợ nhanh, phòng sạch sẽ đúng như mô tả..."></textarea>
+                    <div class="form-check mt-3">
+                        <input asp-for="Request.IsAnonymous" class="form-check-input" />
+                        <label class="form-check-label">Đánh giá ẩn danh</label>
+                    </div>
+                    <button class="btn btn-primary btn-lg rounded-pill mt-3" type="submit" @(booking.Status != "CheckedOut" ? "disabled" : "")>Gửi đánh giá</button>
+                    @if (booking.Status != "CheckedOut")
+                    {
+                        <p class="text-danger small mt-2 mb-0">Chỉ những đơn đặt phòng đã trả phòng (CheckedOut) mới có thể thực hiện đánh giá.</p>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@functions {
+    private static string Badge(string status) => status switch { "Pending" => "badge-pending", "Confirmed" => "badge-confirmed", "CheckedIn" => "badge-checkedin", "CheckedOut" => "badge-completed", "Cancelled" => "badge-cancelled", _ => "badge-confirmed" };
+    private static string StatusVi(string status) => status switch { "Pending" => "Chờ thanh toán", "Confirmed" => "Đã xác nhận", "CheckedIn" => "Đã nhận phòng", "CheckedOut" => "Đã trả phòng", "Cancelled" => "Đã hủy", _ => status };
+}

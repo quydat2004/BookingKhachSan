@@ -88,7 +88,9 @@ public class CreateBookingCommandHandler : IRequestHandler<CreateBookingCommand,
                 RoomTypeId = room.RoomTypeId,
                 UnitPrice = room.RoomType.Price, // Keeping base price as unit price for summary
                 Quantity = nights,
-                SubTotal = roomSubTotal
+                SubTotal = roomSubTotal,
+                Room = room,
+                RoomType = room.RoomType
             });
             subTotal += roomSubTotal;
         }
@@ -125,7 +127,8 @@ public class CreateBookingCommandHandler : IRequestHandler<CreateBookingCommand,
             DiscountAmount = discountAmount,
             TaxAmount = taxAmount,
             TotalAmount = totalAmount,
-            Status = "Pending"
+            Status = "Pending",
+            Hotel = hotel
         };
 
         foreach (var d in details)

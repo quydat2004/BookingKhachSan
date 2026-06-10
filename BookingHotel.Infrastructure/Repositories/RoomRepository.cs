@@ -33,7 +33,11 @@ public class RoomRepository : IRoomRepository
         return room;
     }
 
-    public void Update(Room room) => _db.Rooms.Update(room);
+    public void Update(Room room)
+    {
+        _db.Rooms.Update(room);
+        _db.SaveChanges();
+    }
 }
 
 public class RoomTypeRepository : IRoomTypeRepository
@@ -55,7 +59,11 @@ public class RoomTypeRepository : IRoomTypeRepository
         return roomType;
     }
 
-    public void Update(RoomType roomType) => _db.RoomTypes.Update(roomType);
+    public void Update(RoomType roomType)
+    {
+        _db.RoomTypes.Update(roomType);
+        _db.SaveChanges();
+    }
 }
 
 public class PaymentRepository : IPaymentRepository
@@ -80,7 +88,11 @@ public class PaymentRepository : IPaymentRepository
         return payment;
     }
 
-    public void Update(Payment payment) => _db.Payments.Update(payment);
+    public void Update(Payment payment)
+    {
+        _db.Payments.Update(payment);
+        _db.SaveChanges();
+    }
 }
 
 public class ReviewRepository : IReviewRepository
@@ -113,7 +125,11 @@ public class ReviewRepository : IReviewRepository
         return review;
     }
 
-    public void Update(Review review) => _db.Reviews.Update(review);
+    public void Update(Review review)
+    {
+        _db.Reviews.Update(review);
+        _db.SaveChanges();
+    }
 }
 
 public class VoucherRepository : IVoucherRepository
@@ -141,5 +157,9 @@ public class VoucherRepository : IVoucherRepository
         return voucher;
     }
 
-    public void Update(Voucher voucher) => _db.Vouchers.Update(voucher);
+    public void Update(Voucher voucher)
+    {
+        _db.Vouchers.Update(voucher);
+        _db.SaveChanges();
+    }
 }

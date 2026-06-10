@@ -39,7 +39,6 @@ public class CheckOutCommandHandler : IRequestHandler<CheckOutCommand, Result<Un
             if (detail.Room != null)
             {
                 detail.Room.Status = "Cleaning";
-                _roomRepo.Update(detail.Room);
             }
         }
 

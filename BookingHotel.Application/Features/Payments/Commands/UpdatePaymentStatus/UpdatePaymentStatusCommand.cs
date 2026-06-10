@@ -38,8 +38,11 @@ public class UpdatePaymentStatusCommandHandler : IRequestHandler<UpdatePaymentSt
         var booking = await _bookingRepo.GetByCodeAsync(request.BookingCode);
         if (booking == null) return Result<bool>.Failure("Booking not found");
 
-        var payments = await _paymentRepo.GetByBookingIdAsync(booking.Id);
-        var payment = payments.OrderByDescending(p => p.CreatedAt).FirstOrDefault();
+        var payments = (await _paymentRepo.GetByBookingIdAsync(booking.Id)).ToList();
+        var payment = payments
+            .Where(p => p.PaymentMethod.Equals(request.PaymentGateway, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(p => p.CreatedAt)
+            .FirstOrDefault() ?? payments.OrderByDescending(p => p.CreatedAt).FirstOrDefault();
 
         if (payment == null) return Result<bool>.Failure("Payment record not found");
 
